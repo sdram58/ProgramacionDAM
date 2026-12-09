@@ -13,7 +13,7 @@ sidebar:
 
 Bienvenido al boletín de retos avanzados y proyectos integradores de la **Unidad 5: Programación orientada a objetos avanzada**.
 
-> 💡 **Entrenamiento adicional:** En [CodeWars](https://www.codewars.com/) busca katas de nivel **6 kyu y 5 kyu** con las etiquetas `Object-oriented Programming`, `Design Patterns` y `Functional Programming`, y en [Acepta el Reto](https://www.aceptaelreto.com/) problemas de clasificación con `Comparable` / `Comparator`. A continuación tienes **6 proyectos completos** con sus soluciones íntegras comentadas en Java 25 LTS.
+> 💡 **Entrenamiento adicional:** En [CodeWars](https://www.codewars.com/) busca katas de nivel **6 kyu y 5 kyu** con las etiquetas `Object-oriented Programming`, `Design Patterns` y `Functional Programming`, y en [Acepta el Reto](https://www.aceptaelreto.com/) problemas de clasificación con `Comparable` / `Comparator`. A continuación tienes **8 proyectos completos** con sus soluciones íntegras comentadas en Java 25 LTS.
 
 ---
 
@@ -45,10 +45,13 @@ public class Reto01AnalisisRiesgos {
         private final double impacto;      // 0.0 a 10.0
 
         public Amenaza(String codigo, String descripcion, double probabilidad, double impacto) {
-            this.codigo = Objects.requireNonNull(codigo);
-            this.descripcion = Objects.requireNonNull(descripcion);
-            this.probabilidad = Math.clamp(probabilidad, 0.0, 10.0);
-            this.impacto = Math.clamp(impacto, 0.0, 10.0);
+            if (codigo == null || descripcion == null) {
+                throw new IllegalArgumentException("Código y descripción son obligatorios.");
+            }
+            this.codigo = codigo;
+            this.descripcion = descripcion;
+            this.probabilidad = Math.max(0.0, Math.min(10.0, probabilidad));
+            this.impacto = Math.max(0.0, Math.min(10.0, impacto));
         }
 
         public String getCodigo() { return this.codigo; }
@@ -95,7 +98,7 @@ public class Reto01AnalisisRiesgos {
 
         public Salvaguarda(String nombre, double eficacia) {
             this.nombre = nombre;
-            this.eficacia = Math.clamp(eficacia, 0.0, 1.0);
+            this.eficacia = Math.max(0.0, Math.min(1.0, eficacia));
         }
 
         // Constructor de copia
@@ -109,7 +112,7 @@ public class Reto01AnalisisRiesgos {
 
         public String getNombre() { return this.nombre; }
         public double getEficacia() { return this.eficacia; }
-        public void setEficacia(double eficacia) { this.eficacia = Math.clamp(eficacia, 0.0, 1.0); }
+        public void setEficacia(double eficacia) { this.eficacia = Math.max(0.0, Math.min(1.0, eficacia)); }
 
         @Override
         public Salvaguarda clone() {
@@ -197,17 +200,15 @@ Implementa la arquitectura completa para gestionar el inventario de una tienda d
    - Clase abstracta **`Mascota`**: atributos `protected String nombre`, `protected int edad`, `protected String estado` y `protected String fechaNacimiento`. Métodos abstractos `public abstract void muestra()`, `public abstract void habla()` y método concreto `public void cumplirAnios()`.
    - Subclases directas **`Perro`** (`raza`, `boolean pulgas`) y **`Gato`** (`color`, `boolean peloLargo`).
    - Subclase intermedia abstracta **`Ave extends Mascota`**: añade `protected String pico` y `protected boolean vuela`, y declara el método abstracto `public abstract void volar()`.
-   - Subclases de `Ave`: **`Loro`** (`origen`, `habla`) y **`Canario`** (`color`, `boolean canta`).
+   - Subclases de `Ave`: **`Loro`** (`origen`) y **`Canario`** (`color`, `boolean canta`).
 2. **Clase gestora `Inventario`:**
-   - Almacena las mascotas en un `private final ArrayList<Mascota> animales`.
-   - Métodos para: listar resumen (`getClass().getSimpleName() + ": " + getNombre()`), mostrar todos los datos de un animal concreto por índice, mostrar las fichas completas de todos los animales, insertar mascota, eliminar mascota y vaciar el inventario.
+   - Almacena las mascotas en un array `private final Mascota[] animales` con un contador `numAnimales`.
+   - Métodos para: listar resumen (`getClass().getSimpleName() + ": " + getNombre()`), mostrar todos los datos de un animal concreto por índice (`mostrarAnimal(int indice)`), mostrar las fichas completas de todos los animales, insertar mascota, eliminar mascota y vaciar el inventario.
 
 <details>
 <summary>💡 Ver Solución Comentada</summary>
 
 ```java
-import java.util.ArrayList;
-
 public class Reto02TiendaMascotas {
 
     public static abstract class Mascota {
@@ -329,49 +330,76 @@ public class Reto02TiendaMascotas {
     }
 
     public static class Inventario {
-        private final ArrayList<Mascota> animales = new ArrayList<>();
+        private final Mascota[] animales;
+        private int numAnimales;
 
-        public void insertarAnimal(Mascota m) {
-            if (m != null) this.animales.add(m);
+        public Inventario(int capacidadMaxima) {
+            this.animales = new Mascota[Math.max(1, capacidadMaxima)];
+            this.numAnimales = 0;
+        }
+
+        public boolean insertarAnimal(Mascota m) {
+            if (m == null || this.numAnimales >= this.animales.length) {
+                return false;
+            }
+            this.animales[this.numAnimales++] = m;
+            return true;
         }
 
         public boolean eliminarAnimal(int indice) {
-            if (indice >= 0 && indice < this.animales.size()) {
-                this.animales.remove(indice);
-                return true;
+            if (indice < 0 || indice >= this.numAnimales) {
+                return false;
             }
-            return false;
+            for (int i = indice; i < this.numAnimales - 1; i++) {
+                this.animales[i] = this.animales[i + 1];
+            }
+            this.animales[--this.numAnimales] = null;
+            return true;
         }
 
         public void vaciarInventario() {
-            this.animales.clear();
+            for (int i = 0; i < this.numAnimales; i++) {
+                this.animales[i] = null;
+            }
+            this.numAnimales = 0;
         }
 
         public void mostrarListaResumen() {
             System.out.println("=== RESUMEN DEL INVENTARIO ===");
-            for (int i = 0; i < this.animales.size(); i++) {
-                Mascota m = this.animales.get(i);
+            for (int i = 0; i < this.numAnimales; i++) {
+                Mascota m = this.animales[i];
                 System.out.printf(" [%d] %s -> %s%n", i, m.getClass().getSimpleName(), m.getNombre());
             }
         }
 
+        public void mostrarAnimal(int indice) {
+            if (indice < 0 || indice >= this.numAnimales) {
+                System.out.println("Índice fuera de rango: " + indice);
+                return;
+            }
+            this.animales[indice].muestra();
+            this.animales[indice].habla();
+        }
+
         public void mostrarTodosLosDatos() {
             System.out.println("=== FICHAS COMPLETAS DE MASCOTAS ===");
-            for (Mascota m : this.animales) {
-                m.muestra();
-                m.habla();
+            for (int i = 0; i < this.numAnimales; i++) {
+                this.animales[i].muestra();
+                this.animales[i].habla();
             }
         }
     }
 
     public static void main(String[] args) {
-        Inventario tienda = new Inventario();
+        Inventario tienda = new Inventario(20);
         tienda.insertarAnimal(new Perro("Rex", 4, "Sano", "10/03/2022", "Pastor Alemán", false));
         tienda.insertarAnimal(new Gato("Mishi", 2, "Sano", "05/08/2024", "Blanco", true));
         tienda.insertarAnimal(new Loro("Paco", 12, "Sano", "01/01/2014", "Curvo", true, "Amazonas"));
         tienda.insertarAnimal(new Canario("Piolín", 1, "Sano", "15/04/2025", "Corto", true, "Amarillo", true));
 
         tienda.mostrarListaResumen();
+        System.out.println("\nFicha individual [2]:");
+        tienda.mostrarAnimal(2);
         System.out.println();
         tienda.mostrarTodosLosDatos();
     }
@@ -386,20 +414,18 @@ public class Reto02TiendaMascotas {
 #### Contexto y Planteamiento
 Desarrolla una aplicación logística basada en dos clases con relación de **agregación** (`Producto` y `Almacen`), dado que los productos son entidades independientes que pueden trasladarse de un almacén a otro:
 1. **`Producto`:** atributos `idProducto` (`int`), `nombre` (`String`), `precio` (`double`) y `cantidad` (`int` — unidades del lote).
-2. **`Almacen`:** atributos `idAlmacen` (`int`), `nombre` (`String`), `capacidadMaxima` (`int` — número máximo de unidades sumando las cantidades de todos sus productos) y un `ArrayList<Producto> productos`:
+2. **`Almacen`:** atributos `idAlmacen` (`int`), `nombre` (`String`), `capacidadMaxima` (`int` — número máximo de unidades sumando las cantidades de todos sus productos), un array `Producto[] productos` y un contador `numProductos`:
    - Método `public int getOcupacionActual()`: suma las cantidades de todos los productos alojados en el almacén.
    - Método `public boolean agregarProducto(Producto p)`: añade el producto únicamente si `getOcupacionActual() + p.getCantidad() <= capacidadMaxima`.
    - Método `public void subirPreciosPorcentaje(double porcentaje)`: incrementa el precio de todos los productos de ese almacén.
 3. **Operaciones de Red Logística:**
-   - Buscar un producto por su `nombre` en toda la red de almacenes e indicar exactamente en qué almacén se encuentra.
-   - Método `public static boolean moverProducto(int idProd, ArrayList<Almacen> red, int idAlmacenDestino)`: localiza en qué almacén de la red se encuentra el producto `idProd`, verifica si el almacén destino tiene capacidad suficiente para acoger su `cantidad` y, en caso afirmativo, lo retira del almacén origen y lo ingresa en el almacén destino.
+   - Buscar un producto por su `nombre` en toda la red de almacenes (`Almacen[] red`) e indicar exactamente en qué almacén se encuentra.
+   - Método `public static boolean moverProducto(int idProd, Almacen[] red, int idAlmacenDestino)`: localiza en qué almacén de la red se encuentra el producto `idProd`, verifica si el almacén destino tiene capacidad suficiente para acoger su `cantidad` y, en caso afirmativo, lo retira del almacén origen y lo ingresa en el almacén destino.
 
 <details>
 <summary>💡 Ver Solución Comentada</summary>
 
 ```java
-import java.util.ArrayList;
-
 public class Reto03LogisticaAlmacenes {
 
     public static class Producto {
@@ -432,40 +458,57 @@ public class Reto03LogisticaAlmacenes {
         private final int idAlmacen;
         private final String nombre;
         private final int capacidadMaxima;
-        private final ArrayList<Producto> productos;
+        private final Producto[] productos;
+        private int numProductos;
 
-        public Almacen(int idAlmacen, String nombre, int capacidadMaxima) {
+        public Almacen(int idAlmacen, String nombre, int capacidadMaxima, int maxLotes) {
             this.idAlmacen = idAlmacen;
             this.nombre = nombre;
             this.capacidadMaxima = capacidadMaxima;
-            this.productos = new ArrayList<>();
+            this.productos = new Producto[Math.max(1, maxLotes)];
+            this.numProductos = 0;
         }
 
         public int getIdAlmacen() { return this.idAlmacen; }
         public String getNombre() { return this.nombre; }
-        public ArrayList<Producto> getProductos() { return this.productos; }
+        public int getNumProductos() { return this.numProductos; }
+        public Producto getProducto(int indice) { return this.productos[indice]; }
 
         public int getOcupacionActual() {
             int suma = 0;
-            for (Producto p : this.productos) {
-                suma += p.getCantidad();
+            for (int i = 0; i < this.numProductos; i++) {
+                suma += this.productos[i].getCantidad();
             }
             return suma;
         }
 
         public boolean agregarProducto(Producto p) {
-            if (p == null) return false;
+            if (p == null || this.numProductos >= this.productos.length) return false;
             if (getOcupacionActual() + p.getCantidad() > this.capacidadMaxima) {
                 System.out.printf("❌ Capacidad insuficiente en '%s' (Ocupado: %d/%d, Lote: %d)%n",
                         this.nombre, getOcupacionActual(), this.capacidadMaxima, p.getCantidad());
                 return false;
             }
-            this.productos.add(p);
+            this.productos[this.numProductos++] = p;
             return true;
         }
 
+        public boolean retirarProducto(int idProd) {
+            for (int i = 0; i < this.numProductos; i++) {
+                if (this.productos[i].getIdProducto() == idProd) {
+                    for (int j = i; j < this.numProductos - 1; j++) {
+                        this.productos[j] = this.productos[j + 1];
+                    }
+                    this.productos[--this.numProductos] = null;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public void subirPreciosPorcentaje(double porcentaje) {
-            for (Producto p : this.productos) {
+            for (int i = 0; i < this.numProductos; i++) {
+                Producto p = this.productos[i];
                 p.setPrecio(p.getPrecio() * (1.0 + porcentaje / 100.0));
             }
         }
@@ -473,19 +516,20 @@ public class Reto03LogisticaAlmacenes {
         public void mostrarContenido() {
             System.out.printf("🏭 Almacén #%d '%s' [Ocupación: %d/%d uds]:%n",
                     this.idAlmacen, this.nombre, getOcupacionActual(), this.capacidadMaxima);
-            if (this.productos.isEmpty()) {
+            if (this.numProductos == 0) {
                 System.out.println("   (Vacío)");
             } else {
-                for (Producto p : this.productos) {
-                    System.out.println("   - " + p);
+                for (int i = 0; i < this.numProductos; i++) {
+                    System.out.println("   - " + this.productos[i]);
                 }
             }
         }
     }
 
-    public static void buscarProductoPorNombre(ArrayList<Almacen> red, String nombreBuscado) {
+    public static void buscarProductoPorNombre(Almacen[] red, String nombreBuscado) {
         for (Almacen alm : red) {
-            for (Producto p : alm.getProductos()) {
+            for (int i = 0; i < alm.getNumProductos(); i++) {
+                Producto p = alm.getProducto(i);
                 if (p.getNombre().equalsIgnoreCase(nombreBuscado)) {
                     System.out.printf("🔍 '%s' localizado en el almacén '%s' (%s)%n",
                             nombreBuscado, alm.getNombre(), p);
@@ -496,7 +540,7 @@ public class Reto03LogisticaAlmacenes {
         System.out.println("🔍 El producto '" + nombreBuscado + "' no existe en ningún almacén.");
     }
 
-    public static boolean moverProducto(int idProd, ArrayList<Almacen> red, int idAlmacenDestino) {
+    public static boolean moverProducto(int idProd, Almacen[] red, int idAlmacenDestino) {
         Almacen origen = null;
         Producto prodEncontrado = null;
         Almacen destino = null;
@@ -505,7 +549,8 @@ public class Reto03LogisticaAlmacenes {
             if (alm.getIdAlmacen() == idAlmacenDestino) {
                 destino = alm;
             }
-            for (Producto p : alm.getProductos()) {
+            for (int i = 0; i < alm.getNumProductos(); i++) {
+                Producto p = alm.getProducto(i);
                 if (p.getIdProducto() == idProd) {
                     origen = alm;
                     prodEncontrado = p;
@@ -518,7 +563,7 @@ public class Reto03LogisticaAlmacenes {
         }
 
         if (destino.agregarProducto(prodEncontrado)) {
-            origen.getProductos().remove(prodEncontrado);
+            origen.retirarProducto(idProd);
             System.out.printf("✅ Traslado completado: '%s' movido de '%s' a '%s'.%n",
                     prodEncontrado.getNombre(), origen.getNombre(), destino.getNombre());
             return true;
@@ -527,12 +572,9 @@ public class Reto03LogisticaAlmacenes {
     }
 
     public static void main(String[] args) {
-        Almacen almNorte = new Almacen(1, "Logística Norte (Sagunto)", 100);
-        Almacen almSur   = new Almacen(2, "Logística Sur (Alicante)", 80);
-
-        ArrayList<Almacen> red = new ArrayList<>();
-        red.add(almNorte);
-        red.add(almSur);
+        Almacen almNorte = new Almacen(1, "Logística Norte (Sagunto)", 100, 20);
+        Almacen almSur   = new Almacen(2, "Logística Sur (Alicante)", 80, 20);
+        Almacen[] red = { almNorte, almSur };
 
         almNorte.agregarProducto(new Producto(101, "Palet Placas Solares", 1200.0, 45));
         almNorte.agregarProducto(new Producto(102, "Inversor Híbrido", 650.0, 30));
@@ -563,20 +605,19 @@ public class Reto03LogisticaAlmacenes {
 Diseña el núcleo de dominio de **SOFTVETClinic**, un sistema de gestión de clínicas veterinarias con las siguientes reglas de negocio:
 1. **Jerarquía de Personas:**
    - Clase abstracta `Persona(String dni, String nombre, String telefono)`.
-   - Subclase `Cliente extends Persona`: posee una lista `ArrayList<Animal> mascotas`. **Regla crítica de integridad:** no se permite dar de baja a un cliente si todavía tiene animales asociados.
+   - Subclase `Cliente extends Persona`: posee un array `Animal[] mascotas` con contador `numMascotas`. **Regla crítica de integridad:** no se permite dar de baja a un cliente (por `dni`) si todavía tiene animales asociados.
    - Subclase abstracta `Empleado extends Persona` (`double salario`) → subclases `Veterinario` (`String numColegiado`, `String especialidad`) y `Auxiliar` (`String turno`).
 2. **Animales, Actuaciones Clínicas y Facturación:**
-   - `Animal(String chip, String nombre, String especie, Cliente propietario)`.
-   - `Actuacion(int id, Animal animal, Veterinario veterinario, LocalDate fecha, double coste, EstadoActuacion estado)` donde `enum EstadoActuacion { INICIADA, EN_PROCESO, FINALIZADA }`. Incluye `finalizarActuacion()`.
-   - `Factura(int numFactura, Actuacion actuacion, boolean pagada)`: **solo puede generarse si la actuación figura en estado `FINALIZADA`** (en caso contrario lanza `IllegalStateException`).
-   - Método en la clínica `calcularFacturacionMensual(int mes, int anio)`: suma el importe de todas las facturas emitidas en ese mes concreto (`1..12`).
+   - `Animal(String chip, String nombre, String especie, Cliente propietario)` (sin duplicados por `chip`).
+   - `Actuacion(int id, Animal animal, Veterinario veterinario, LocalDate fecha, double coste)` donde `enum EstadoActuacion { INICIADA, EN_PROCESO, FINALIZADA }` (nace en `INICIADA`). Incluye `finalizarActuacion()`.
+   - `Factura(int numFactura, Actuacion actuacion)`: **solo puede generarse si la actuación figura en estado `FINALIZADA`** (en caso contrario lanza `IllegalStateException`).
+   - Método en la clínica `calcularFacturacionMensual(int mes, int anio)`: suma el importe de todas las facturas emitidas en ese mes y año concretos.
 
 <details>
 <summary>💡 Ver Solución Comentada</summary>
 
 ```java
 import java.time.LocalDate;
-import java.util.ArrayList;
 
 public class Reto04SoftVetClinic {
 
@@ -585,64 +626,105 @@ public class Reto04SoftVetClinic {
     public static abstract class Persona {
         protected final String dni;
         protected String nombre;
+        protected String telefono;
 
-        public Persona(String dni, String nombre) {
+        public Persona(String dni, String nombre, String telefono) {
             this.dni = dni;
             this.nombre = nombre;
+            this.telefono = telefono;
         }
 
         public String getDni() { return this.dni; }
         public String getNombre() { return this.nombre; }
+        public String getTelefono() { return this.telefono; }
     }
 
     public static class Cliente extends Persona {
-        private final ArrayList<Animal> animales = new ArrayList<>();
+        private final Animal[] mascotas = new Animal[20];
+        private int numMascotas = 0;
 
-        public Cliente(String dni, String nombre) {
-            super(dni, nombre);
+        public Cliente(String dni, String nombre, String telefono) {
+            super(dni, nombre, telefono);
         }
 
-        public ArrayList<Animal> getAnimales() { return this.animales; }
+        public boolean anadirMascota(Animal a) {
+            if (a == null || this.numMascotas >= this.mascotas.length) return false;
+            this.mascotas[this.numMascotas++] = a;
+            return true;
+        }
+
+        public int getNumMascotas() { return this.numMascotas; }
 
         @Override
         public String toString() {
-            return String.format("Cliente[%s - %s | Mascotas registradas: %d]",
-                    this.dni, this.nombre, this.animales.size());
+            return String.format("Cliente[%s - %s (%s) | Mascotas registradas: %d]",
+                    this.dni, this.nombre, this.telefono, this.numMascotas);
         }
     }
 
-    public static class Veterinario extends Persona {
-        private final String numColegiado;
+    public static abstract class Empleado extends Persona {
+        protected double salario;
 
-        public Veterinario(String dni, String nombre, String numColegiado) {
-            super(dni, nombre);
+        public Empleado(String dni, String nombre, String telefono, double salario) {
+            super(dni, nombre, telefono);
+            this.salario = Math.max(0.0, salario);
+        }
+
+        public double getSalario() { return this.salario; }
+    }
+
+    public static class Veterinario extends Empleado {
+        private final String numColegiado;
+        private final String especialidad;
+
+        public Veterinario(String dni, String nombre, String telefono, double salario,
+                           String numColegiado, String especialidad) {
+            super(dni, nombre, telefono, salario);
             this.numColegiado = numColegiado;
+            this.especialidad = especialidad;
         }
 
         @Override
         public String toString() {
-            return String.format("Vet[%s (Col. %s)]", this.nombre, this.numColegiado);
+            return String.format("Vet[%s (Col. %s, %s)]", this.nombre, this.numColegiado, this.especialidad);
+        }
+    }
+
+    public static class Auxiliar extends Empleado {
+        private final String turno;
+
+        public Auxiliar(String dni, String nombre, String telefono, double salario, String turno) {
+            super(dni, nombre, telefono, salario);
+            this.turno = turno;
+        }
+
+        @Override
+        public String toString() {
+            return String.format("Auxiliar[%s (Turno %s)]", this.nombre, this.turno);
         }
     }
 
     public static class Animal {
+        private final String chip;
         private final String nombre;
         private final String especie;
         private final Cliente propietario;
 
-        public Animal(String nombre, String especie, Cliente propietario) {
+        public Animal(String chip, String nombre, String especie, Cliente propietario) {
+            this.chip = chip;
             this.nombre = nombre;
             this.especie = especie;
             this.propietario = propietario;
         }
 
+        public String getChip() { return this.chip; }
         public String getNombre() { return this.nombre; }
         public Cliente getPropietario() { return this.propietario; }
 
         @Override
         public String toString() {
-            return String.format("Animal['%s' (%s) -> Dueño: %s]",
-                    this.nombre, this.especie, this.propietario.getNombre());
+            return String.format("Animal[%s | '%s' (%s) -> Dueño: %s]",
+                    this.chip, this.nombre, this.especie, this.propietario.getNombre());
         }
     }
 
@@ -651,21 +733,21 @@ public class Reto04SoftVetClinic {
         private final Animal animal;
         private final Veterinario veterinario;
         private final LocalDate fecha;
-        private final double importe;
+        private final double coste;
         private EstadoActuacion estado;
 
-        public Actuacion(int id, Animal animal, Veterinario vet, LocalDate fecha, double importe) {
+        public Actuacion(int id, Animal animal, Veterinario vet, LocalDate fecha, double coste) {
             this.id = id;
             this.animal = animal;
             this.veterinario = vet;
             this.fecha = fecha;
-            this.importe = importe;
+            this.coste = Math.max(0.0, coste);
             this.estado = EstadoActuacion.INICIADA;
         }
 
         public int getId() { return this.id; }
         public LocalDate getFecha() { return this.fecha; }
-        public double getImporte() { return this.importe; }
+        public double getCoste() { return this.coste; }
         public EstadoActuacion getEstado() { return this.estado; }
 
         public void finalizarActuacion() {
@@ -675,21 +757,21 @@ public class Reto04SoftVetClinic {
         @Override
         public String toString() {
             return String.format("Actuación[#%d | %s | %s | Fecha: %s | %.2f€ | Estado: %s]",
-                    this.id, this.animal.getNombre(), this.veterinario, this.fecha, this.importe, this.estado);
+                    this.id, this.animal.getNombre(), this.veterinario, this.fecha, this.coste, this.estado);
         }
     }
 
     public static class Factura {
-        private final int idFactura;
+        private final int numFactura;
         private final Actuacion actuacion;
         private boolean pagada;
 
-        public Factura(int idFactura, Actuacion actuacion) {
+        public Factura(int numFactura, Actuacion actuacion) {
             if (actuacion.getEstado() != EstadoActuacion.FINALIZADA) {
                 throw new IllegalStateException(
                         "No se puede facturar la actuación #" + actuacion.getId() + " porque no está FINALIZADA.");
             }
-            this.idFactura = idFactura;
+            this.numFactura = numFactura;
             this.actuacion = actuacion;
             this.pagada = false;
         }
@@ -700,33 +782,41 @@ public class Reto04SoftVetClinic {
         @Override
         public String toString() {
             return String.format("Factura[#%d | Actuación #%d (%s) | Importe: %.2f€ | Pagada: %b]",
-                    this.idFactura, this.actuacion.getId(), this.actuacion.getFecha(),
-                    this.actuacion.getImporte(), this.pagada);
+                    this.numFactura, this.actuacion.getId(), this.actuacion.getFecha(),
+                    this.actuacion.getCoste(), this.pagada);
         }
     }
 
     public static class ClinicaVeterinaria {
-        private final ArrayList<Cliente> clientes = new ArrayList<>();
-        private final ArrayList<Animal> animales = new ArrayList<>();
-        private final ArrayList<Factura> facturas = new ArrayList<>();
+        private final Cliente[] clientes = new Cliente[100];
+        private int numClientes = 0;
+        private final Animal[] animales = new Animal[200];
+        private int numAnimales = 0;
+        private final Factura[] facturas = new Factura[500];
+        private int numFacturas = 0;
 
         public boolean altaCliente(Cliente nuevo) {
-            for (Cliente c : this.clientes) {
-                if (c.getNombre().equalsIgnoreCase(nuevo.getNombre())) return false; // Evita duplicados
+            if (nuevo == null || this.numClientes >= this.clientes.length) return false;
+            for (int i = 0; i < this.numClientes; i++) {
+                if (this.clientes[i].getDni().equalsIgnoreCase(nuevo.getDni())) return false; // Evita duplicados por DNI
             }
-            return this.clientes.add(nuevo);
+            this.clientes[this.numClientes++] = nuevo;
+            return true;
         }
 
-        public boolean bajaClientePorNombre(String nombre) {
-            for (int i = 0; i < this.clientes.size(); i++) {
-                Cliente c = this.clientes.get(i);
-                if (c.getNombre().equalsIgnoreCase(nombre)) {
-                    if (!c.getAnimales().isEmpty()) {
-                        System.out.println("❌ No se puede dar de baja a " + nombre
-                                + ": aún tiene " + c.getAnimales().size() + " mascota(s) asociada(s).");
+        public boolean bajaClientePorDni(String dni) {
+            for (int i = 0; i < this.numClientes; i++) {
+                Cliente c = this.clientes[i];
+                if (c.getDni().equalsIgnoreCase(dni)) {
+                    if (c.getNumMascotas() > 0) {
+                        System.out.println("❌ No se puede dar de baja a " + c.getNombre()
+                                + " (" + dni + "): aún tiene " + c.getNumMascotas() + " mascota(s) asociada(s).");
                         return false;
                     }
-                    this.clientes.remove(i);
+                    for (int j = i; j < this.numClientes - 1; j++) {
+                        this.clientes[j] = this.clientes[j + 1];
+                    }
+                    this.clientes[--this.numClientes] = null;
                     return true;
                 }
             }
@@ -734,22 +824,27 @@ public class Reto04SoftVetClinic {
         }
 
         public boolean altaAnimal(Animal a) {
-            for (Animal ex : this.animales) {
-                if (ex.getNombre().equalsIgnoreCase(a.getNombre())) return false;
+            if (a == null || this.numAnimales >= this.animales.length) return false;
+            for (int i = 0; i < this.numAnimales; i++) {
+                if (this.animales[i].getChip().equalsIgnoreCase(a.getChip())) return false; // Evita duplicados por chip
             }
-            a.getPropietario().getAnimales().add(a);
-            return this.animales.add(a);
+            a.getPropietario().anadirMascota(a);
+            this.animales[this.numAnimales++] = a;
+            return true;
         }
 
-        public void registrarFactura(Factura f) {
-            this.facturas.add(f);
+        public boolean registrarFactura(Factura f) {
+            if (f == null || this.numFacturas >= this.facturas.length) return false;
+            this.facturas[this.numFacturas++] = f;
+            return true;
         }
 
-        public double obtenerFacturacionMensual(int mes) {
+        public double calcularFacturacionMensual(int mes, int anio) {
             double total = 0.0;
-            for (Factura f : this.facturas) {
-                if (f.getActuacion().getFecha().getMonthValue() == mes) {
-                    total += f.getActuacion().getImporte();
+            for (int i = 0; i < this.numFacturas; i++) {
+                LocalDate fecha = this.facturas[i].getActuacion().getFecha();
+                if (fecha.getMonthValue() == mes && fecha.getYear() == anio) {
+                    total += this.facturas[i].getActuacion().getCoste();
                 }
             }
             return total;
@@ -758,15 +853,17 @@ public class Reto04SoftVetClinic {
 
     public static void main(String[] args) {
         ClinicaVeterinaria clinica = new ClinicaVeterinaria();
-        Cliente cli = new Cliente("12345678A", "Marta Soler");
-        Veterinario vet = new Veterinario("87654321B", "Dr. Hugo Roca", "COL-4699");
+        Cliente cli = new Cliente("12345678A", "Marta Soler", "600112233");
+        Veterinario vet = new Veterinario("87654321B", "Dr. Hugo Roca", "611223344", 2800.0, "COL-4699", "Cirugía");
+        Auxiliar aux = new Auxiliar("99887766C", "Laura Gil", "622334455", 1650.0, "Mañana");
+        System.out.println("Personal activo: " + vet + " | " + aux);
 
         clinica.altaCliente(cli);
-        Animal kira = new Animal("Kira", "Perro Labrador", cli);
+        Animal kira = new Animal("CHIP-9001", "Kira", "Perro Labrador", cli);
         clinica.altaAnimal(kira);
 
         // Intento de baja de cliente con mascota asociada (debe ser bloqueado):
-        clinica.bajaClientePorNombre("Marta Soler");
+        clinica.bajaClientePorDni("12345678A");
 
         // Actuación clínica y facturación:
         Actuacion act1 = new Actuacion(1, kira, vet, LocalDate.of(2026, 3, 15), 85.50);
@@ -776,7 +873,7 @@ public class Reto04SoftVetClinic {
         clinica.registrarFactura(fac1);
 
         System.out.println(fac1);
-        System.out.printf("Facturación del mes 3 (Marzo): %.2f €%n", clinica.obtenerFacturacionMensual(3));
+        System.out.printf("Facturación de 03/2026: %.2f €%n", clinica.calcularFacturacionMensual(3, 2026));
     }
 }
 ```
@@ -789,22 +886,23 @@ public class Reto04SoftVetClinic {
 #### Contexto y Planteamiento
 Resuelve dos problemas clásicos de decisión arquitectónica entre herencia e interfaces:
 1. **Dominio Aeronáutico:**
-   - Todas las aeronaves pueden `despegar()` y `aterrizar()` (interfaz `Volable` o clase abstracta `Aeronave`).
-   - Existen aeronaves civiles (`AvionCivil`, con `maxPasajeros` y que operan en `Aeropuerto(nombre, pais, ciudad)`) y aeronaves militares (`AvionMilitar`, con lista de `armamento` y que operan en `BaseMilitar(nombre)`).
-   - Un `Vuelo` asocia una aeronave que despega de una instalación de origen y aterriza en una de destino durante un tiempo medido en segundos.
+   - Todas las aeronaves pueden `despegar(InstalacionAerea origen)` y `aterrizar(InstalacionAerea destino)` (clase abstracta `Aeronave` con `puedeOperarEn(InstalacionAerea)`).
+   - Existen aeronaves civiles (`AvionCivil`, con `maxPasajeros` y que solo operan en `Aeropuerto(nombre, pais, ciudad)`) y aeronaves militares (`AvionMilitar`, con un array `String[] armamento` y que solo operan en `BaseMilitar(nombre)`).
+   - Un `Vuelo` asocia una aeronave que despega de una instalación de origen y aterriza en una de destino durante un tiempo medido en segundos (validando que la aeronave pueda operar en ambas instalaciones).
 2. **Motor de Videojuego (`Escenario`):**
    - Necesitamos una clase `Escenario` que herede de una clase gráfica `Component` (que le proporciona el método `paint()`) y que además ofrezca a cualquier videojuego el contrato `insertaPersonaje(Personaje p)`. Justifica por qué `Jugable` debe ser una **interfaz** (dado que `Escenario` ya gasta su única herencia con `extends Component`).
 
 <details>
 <summary>💡 Ver Solución Comentada</summary>
 
+**Justificación arquitectónica (`Jugable` como interfaz):** En Java existe **herencia simple de clases**: como `Escenario` ya extiende `Component` (`extends Component`), no podría heredar de una segunda clase base. Declarar `Jugable` como `interface` permite que `Escenario` herede el comportamiento gráfico de `Component` y simultáneamente firme el contrato `implements Jugable`.
+
 ```java
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
 
 public class Reto05AeronavesYVideojuego {
 
-    // 1. Dominio Aeronáutico
+    // 1. Dominio Aeronáutico (sin genéricos: polimorfismo + instanceof)
     public static abstract class InstalacionAerea {
         protected final String nombre;
         public InstalacionAerea(String nombre) { this.nombre = nombre; }
@@ -812,59 +910,86 @@ public class Reto05AeronavesYVideojuego {
     }
 
     public static class Aeropuerto extends InstalacionAerea {
-        private final String ciudad;
         private final String pais;
+        private final String ciudad;
 
-        public Aeropuerto(String nombre, String ciudad, String pais) {
+        public Aeropuerto(String nombre, String pais, String ciudad) {
             super(nombre);
-            this.ciudad = ciudad;
             this.pais = pais;
+            this.ciudad = ciudad;
         }
+
+        public String getPais() { return this.pais; }
+        public String getCiudad() { return this.ciudad; }
     }
 
     public static class BaseMilitar extends InstalacionAerea {
         public BaseMilitar(String nombre) { super(nombre); }
     }
 
-    public static abstract class Aeronave<I extends InstalacionAerea> {
+    public static abstract class Aeronave {
         protected final String codigo;
 
         public Aeronave(String codigo) { this.codigo = codigo; }
 
-        public void despegar(I origen) {
+        public abstract boolean puedeOperarEn(InstalacionAerea instalacion);
+
+        public void despegar(InstalacionAerea origen) {
+            if (!puedeOperarEn(origen)) {
+                throw new IllegalArgumentException(this.codigo + " no está autorizada en " + origen.getNombre());
+            }
             System.out.println("🛫 Aeronave " + this.codigo + " despega desde " + origen.getNombre());
         }
 
-        public void aterrizar(I destino) {
+        public void aterrizar(InstalacionAerea destino) {
+            if (!puedeOperarEn(destino)) {
+                throw new IllegalArgumentException(this.codigo + " no está autorizada en " + destino.getNombre());
+            }
             System.out.println("🛬 Aeronave " + this.codigo + " aterriza en " + destino.getNombre());
         }
     }
 
-    public static class AvionCivil extends Aeronave<Aeropuerto> {
+    public static class AvionCivil extends Aeronave {
         private final int maxPasajeros;
 
         public AvionCivil(String codigo, int maxPasajeros) {
             super(codigo);
             this.maxPasajeros = maxPasajeros;
         }
-    }
 
-    public static class AvionMilitar extends Aeronave<BaseMilitar> {
-        private final List<String> armamento;
+        public int getMaxPasajeros() { return this.maxPasajeros; }
 
-        public AvionMilitar(String codigo, List<String> armamento) {
-            super(codigo);
-            this.armamento = new ArrayList<>(armamento);
+        @Override
+        public boolean puedeOperarEn(InstalacionAerea instalacion) {
+            return instalacion instanceof Aeropuerto;
         }
     }
 
-    public static class Vuelo<I extends InstalacionAerea> {
-        private final Aeronave<I> aeronave;
-        private final I origen;
-        private final I destino;
+    public static class AvionMilitar extends Aeronave {
+        private final String[] armamento;
+
+        public AvionMilitar(String codigo, String[] armamento) {
+            super(codigo);
+            this.armamento = (armamento != null) ? Arrays.copyOf(armamento, armamento.length) : new String[0];
+        }
+
+        public String[] getArmamento() {
+            return Arrays.copyOf(this.armamento, this.armamento.length);
+        }
+
+        @Override
+        public boolean puedeOperarEn(InstalacionAerea instalacion) {
+            return instalacion instanceof BaseMilitar;
+        }
+    }
+
+    public static class Vuelo {
+        private final Aeronave aeronave;
+        private final InstalacionAerea origen;
+        private final InstalacionAerea destino;
         private final long duracionSegundos;
 
-        public Vuelo(Aeronave<I> aeronave, I origen, I destino, long duracionSegundos) {
+        public Vuelo(Aeronave aeronave, InstalacionAerea origen, InstalacionAerea destino, long duracionSegundos) {
             this.aeronave = aeronave;
             this.origen = origen;
             this.destino = destino;
@@ -879,8 +1004,6 @@ public class Reto05AeronavesYVideojuego {
     }
 
     // 2. Arquitectura del Escenario de Videojuego
-    // Como Escenario ya debe heredar de Component (extends Component), agrupamos
-    // insertaPersonaje() en una INTERFAZ ContenedorPersonajes para no chocar con la herencia simple.
     public record Personaje(String nombre, int x, int y) {}
 
     public static class Component {
@@ -889,33 +1012,37 @@ public class Reto05AeronavesYVideojuego {
         }
     }
 
-    public interface ContenedorPersonajes {
+    public interface Jugable {
         void insertaPersonaje(Personaje p);
     }
 
-    public static class Escenario extends Component implements ContenedorPersonajes {
-        private final List<Personaje> personajes = new ArrayList<>();
+    public static class Escenario extends Component implements Jugable {
+        private final Personaje[] personajes = new Personaje[20];
+        private int numPersonajes = 0;
 
         @Override
         public void insertaPersonaje(Personaje p) {
-            this.personajes.add(p);
+            if (p != null && this.numPersonajes < this.personajes.length) {
+                this.personajes[this.numPersonajes++] = p;
+            }
         }
 
         @Override
         public void paint() {
             super.paint();
-            for (Personaje p : this.personajes) {
+            for (int i = 0; i < this.numPersonajes; i++) {
+                Personaje p = this.personajes[i];
                 System.out.println("  🎮 Dibujando a " + p.nombre() + " en (" + p.x() + ", " + p.y() + ")");
             }
         }
     }
 
     public static void main(String[] args) {
-        Aeropuerto vlc = new Aeropuerto("Manises", "Valencia", "España");
-        Aeropuerto mad = new Aeropuerto("Barajas", "Madrid", "España");
+        Aeropuerto vlc = new Aeropuerto("Manises", "España", "Valencia");
+        Aeropuerto mad = new Aeropuerto("Barajas", "España", "Madrid");
         AvionCivil iberia = new AvionCivil("IB-8900", 180);
 
-        Vuelo<Aeropuerto> vueloComercial = new Vuelo<>(iberia, vlc, mad, 2700);
+        Vuelo vueloComercial = new Vuelo(iberia, vlc, mad, 2700);
         vueloComercial.ejecutarVuelo();
 
         System.out.println();
@@ -933,22 +1060,21 @@ public class Reto05AeronavesYVideojuego {
 ### Reto 6: Pasarela Financiera con Jerarquías Selladas (`sealed`), *Pattern Matching* y *Currying* Funcional
 
 #### Contexto y Planteamiento
-Diseña una pasarela de pagos de última generación utilizando las capacidades más avanzadas de **Java 25 LTS**:
+Diseña una pasarela de pagos moderna utilizando jerarquías selladas, `records` y programación funcional:
 1. Declara una interfaz sellada **`sealed interface MedioPago permits PagoTarjeta, TransferenciaSEPA, PagoCripto`** implementada por tres `records` inmutables.
 2. Implementa una función **currificada** `Function<Double, DoubleUnaryOperator> generadorComision = porcentaje -> (importe -> importe * (porcentaje / 100.0))` para preconfigurar calculadoras de comisión según el canal de pago.
-3. Procesa una lista de pagos utilizando un **`switch` exhaustivo con Pattern Matching de tipos y guardas `when`** (sin necesidad de `default` gracias a que la interfaz es `sealed`).
+3. Procesa un array `MedioPago[] transacciones` utilizando **`instanceof` con Pattern Matching** (estudiado en §6.4) para calcular la comisión de cada medio de pago y liquidar el importe total.
 
 <details>
 <summary>💡 Ver Solución Comentada</summary>
 
 ```java
-import java.util.List;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.Function;
 
 public class Reto06PasarelaSelladaFuncional {
 
-    // 1. Jerarquía cerrada con sealed interface y records (Java 25 LTS)
+    // 1. Jerarquía cerrada con sealed interface y records
     public sealed interface MedioPago permits PagoTarjeta, TransferenciaSEPA, PagoCripto {
         double importe();
     }
@@ -966,24 +1092,27 @@ public class Reto06PasarelaSelladaFuncional {
         DoubleUnaryOperator comisionTarjetaInt  = generadorComision.apply(2.5); // 2.5%
         DoubleUnaryOperator comisionCripto      = generadorComision.apply(1.2); // 1.2%
 
-        List<MedioPago> transacciones = List.of(
+        MedioPago[] transacciones = {
             new PagoTarjeta("4591", 200.0, false),
             new PagoTarjeta("8832", 500.0, true),
             new TransferenciaSEPA("ES9121000418450200051332", 1500.0, false),
             new TransferenciaSEPA("ES9121000418450200051332", 300.0, true),
             new PagoCripto("Ethereum-L2", 1000.0)
-        );
+        };
 
         System.out.println("=== LIQUIDACIÓN POLIMÓRFICA Y FUNCIONAL DE PAGOS ===");
         for (MedioPago pago : transacciones) {
-            // 3. Pattern Matching en switch sobre jerarquía sellada (no requiere default)
-            double comision = switch (pago) {
-                case PagoTarjeta t when t.internacional() -> comisionTarjetaInt.applyAsDouble(t.importe());
-                case PagoTarjeta t                        -> comisionTarjetaNac.applyAsDouble(t.importe());
-                case TransferenciaSEPA s when s.inmediata() -> 1.50; // Tarifa plana inmediata
-                case TransferenciaSEPA s                    -> 0.00; // SEPA estándar gratuita
-                case PagoCripto c                           -> comisionCripto.applyAsDouble(c.importe());
-            };
+            // 3. Pattern Matching con instanceof sobre jerarquía sellada
+            double comision = 0.0;
+            if (pago instanceof PagoTarjeta t) {
+                comision = t.internacional()
+                        ? comisionTarjetaInt.applyAsDouble(t.importe())
+                        : comisionTarjetaNac.applyAsDouble(t.importe());
+            } else if (pago instanceof TransferenciaSEPA s) {
+                comision = s.inmediata() ? 1.50 : 0.00;
+            } else if (pago instanceof PagoCripto c) {
+                comision = comisionCripto.applyAsDouble(c.importe());
+            }
 
             System.out.printf(" -> %-58s | Comisión: %5.2f € | Total: %7.2f €%n",
                     pago, comision, pago.importe() + comision);
@@ -1001,10 +1130,9 @@ public class Reto06PasarelaSelladaFuncional {
 En el diseño de plataformas de comercio electrónico modernas, las promociones comerciales cambian constantemente (rebajas de temporada, descuentos por volumen, cupones VIP, promociones 2x1). Programar estas reglas mediante extensas cadenas de `if-else` en una sola clase rompe el principio de responsabilidad única y genera un código rígido y difícil de mantener.
 
 Diseña un **motor funcional de promociones y descuentos desacoplado**:
-1. Modela las clases de dominio inmutables:
-   - `record Articulo(String id, String nombre, double precioUnitario, String categoria)`.
-   - `record LineaPedido(Articulo articulo, int cantidad)` con método `subtotal()` (`precioUnitario * cantidad`).
-   - Clase `Pedido` con `id`, `cliente` (`record Cliente(String id, String nombre, boolean esVip)`), una lista `List<LineaPedido> lineas` y métodos para consultar:
+1. Modela las entidades del dominio:
+   - `records` inmutables: `Articulo(String id, String nombre, double precioUnitario, String categoria)`, `LineaPedido(Articulo articulo, int cantidad)` con método `subtotal()` (`precioUnitario * cantidad`), y `Cliente(String id, String nombre, boolean esVip)`.
+   - Clase `Pedido` con `id`, `cliente`, un array `LineaPedido[] lineas` (con contador `numLineas`) y métodos para consultar:
      - `calcularImporteBruto()`: suma de subtotales.
      - `contarArticulosTotales()`: suma de unidades de todas las líneas.
      - `tieneCategoria(String categoria)`: determina si alguna línea contiene artículos de esa categoría.
@@ -1012,9 +1140,8 @@ Diseña un **motor funcional de promociones y descuentos desacoplado**:
    - Representa una oferta comercial definida por su `nombre` (`String`), una condición booleana de aplicabilidad (`Predicate<Pedido>`) y un cálculo de descuento funcional (`UnaryOperator<Double>`).
    - Método `public double aplicar(Pedido p, double totalActual)`: si la condición se cumple, aplica el operador de descuento sobre `totalActual`; de lo contrario, devuelve `totalActual` sin cambios.
 3. Clase `MotorPromociones`:
-   - Mantiene una colección de `ReglaPromocion`.
-   - Permite registrar reglas comerciales independientes.
-   - Permite componer reglas lógicas mediante operadores `and()` y `or()` de `Predicate` y encadenar transformaciones con `andThen()`.
+   - Mantiene un array `ReglaPromocion[] reglas` con contador `numReglas`.
+   - Permite registrar reglas comerciales independientes y componer condiciones mediante `.and()` / `.or()` de `Predicate` y encadenar transformaciones con `.andThen()`.
    - Método `public double liquidarPedido(Pedido pedido)`: aplica secuencialmente todas las reglas activas acumulando los descuentos autorizados y mostrando un desglose legible.
 
 :::tip[Pista Funcional]
@@ -1026,8 +1153,8 @@ Utiliza `UnaryOperator<Double>` (que extiende de `Function<Double, Double>`) par
 <summary>💡 Ver Solución Comentada en Java 25 LTS</summary>
 
 ```java
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
@@ -1042,40 +1169,44 @@ public class Reto07MotorPromociones {
     public static class Pedido {
         private final String id;
         private final Cliente cliente;
-        private final List<LineaPedido> lineas;
+        private final LineaPedido[] lineas;
+        private int numLineas;
 
         public Pedido(String id, Cliente cliente) {
             this.id = id;
             this.cliente = cliente;
-            this.lineas = new ArrayList<>();
+            this.lineas = new LineaPedido[20];
+            this.numLineas = 0;
         }
 
-        public void agregarLinea(Articulo a, int cantidad) {
-            this.lineas.add(new LineaPedido(a, cantidad));
+        public boolean agregarLinea(Articulo a, int cantidad) {
+            if (a == null || cantidad <= 0 || this.numLineas >= this.lineas.length) return false;
+            this.lineas[this.numLineas++] = new LineaPedido(a, cantidad);
+            return true;
         }
 
         public double calcularImporteBruto() {
             double total = 0.0;
-            for (LineaPedido lp : lineas) total += lp.subtotal();
+            for (int i = 0; i < this.numLineas; i++) total += this.lineas[i].subtotal();
             return total;
         }
 
         public int contarArticulosTotales() {
             int count = 0;
-            for (LineaPedido lp : lineas) count += lp.cantidad();
+            for (int i = 0; i < this.numLineas; i++) count += this.lineas[i].cantidad();
             return count;
         }
 
         public boolean tieneCategoria(String cat) {
-            for (LineaPedido lp : lineas) {
-                if (lp.articulo().categoria().equalsIgnoreCase(cat)) return true;
+            for (int i = 0; i < this.numLineas; i++) {
+                if (this.lineas[i].articulo().categoria().equalsIgnoreCase(cat)) return true;
             }
             return false;
         }
 
         public String getId() { return id; }
         public Cliente getCliente() { return cliente; }
-        public List<LineaPedido> getLineas() { return List.copyOf(lineas); }
+        public LineaPedido[] getLineas() { return Arrays.copyOf(this.lineas, this.numLineas); }
     }
 
     public static class ReglaPromocion {
@@ -1103,10 +1234,13 @@ public class Reto07MotorPromociones {
     }
 
     public static class MotorPromociones {
-        private final List<ReglaPromocion> reglas = new ArrayList<>();
+        private final ReglaPromocion[] reglas = new ReglaPromocion[20];
+        private int numReglas = 0;
 
         public void registrarRegla(ReglaPromocion regla) {
-            this.reglas.add(regla);
+            if (regla != null && this.numReglas < this.reglas.length) {
+                this.reglas[this.numReglas++] = regla;
+            }
         }
 
         public double liquidarPedido(Pedido pedido) {
@@ -1115,8 +1249,8 @@ public class Reto07MotorPromociones {
             System.out.printf("Importe bruto inicial: %.2f € (Total artículos: %d)%n", importeBruto, pedido.contarArticulosTotales());
 
             double importeNeto = importeBruto;
-            for (ReglaPromocion regla : reglas) {
-                importeNeto = regla.aplicar(pedido, importeNeto);
+            for (int i = 0; i < this.numReglas; i++) {
+                importeNeto = this.reglas[i].aplicar(pedido, importeNeto);
             }
 
             System.out.printf(">>> Total final a pagar: %.2f € (Ahorro total: %.2f €)%n",
@@ -1128,25 +1262,29 @@ public class Reto07MotorPromociones {
     public static void main(String[] args) {
         MotorPromociones motor = new MotorPromociones();
 
-        // Regla 1: Descuento del 10% si el cliente es VIP
+        // Predicados reutilizables para componer reglas con .and() y .or()
+        Predicate<Pedido> esVip = p -> p.getCliente().esVip();
+        Predicate<Pedido> supera100 = p -> p.calcularImporteBruto() > 100.0;
+        Predicate<Pedido> packVolumen = p -> p.contarArticulosTotales() > 5;
+        Predicate<Pedido> llevaPerifericos = p -> p.tieneCategoria("Periféricos");
+
+        // Composición de operadores con andThen (10% descuento + 5€ extra)
+        Function<Double, Double> desc10 = importe -> importe * 0.90;
+        Function<Double, Double> menos5 = importe -> Math.max(0.0, importe - 5.0);
+        UnaryOperator<Double> promoVipCompuesta = x -> desc10.andThen(menos5).apply(x);
+
+        // Regla 1 (compuesta con .and() y .andThen()): VIP que además compra Periféricos
         motor.registrarRegla(new ReglaPromocion(
-                "Descuento Cliente VIP (10%)",
-                p -> p.getCliente().esVip(),
-                importe -> importe * 0.90
+                "VIP + Periféricos (10% y -5€)",
+                esVip.and(llevaPerifericos),
+                promoVipCompuesta
         ));
 
-        // Regla 2: Descuento fijo de 15€ si el pedido supera 100€ de compra
+        // Regla 2 (compuesta con .or()): Supera 100€ o lleva más de 5 artículos
         motor.registrarRegla(new ReglaPromocion(
-                "Bono Super Compra > 100€ (-15€)",
-                p -> p.calcularImporteBruto() > 100.0,
+                "Bono Volumen o >100€ (-15€)",
+                supera100.or(packVolumen),
                 importe -> Math.max(0.0, importe - 15.0)
-        ));
-
-        // Regla 3: Descuento del 5% si compra más de 5 artículos en total
-        motor.registrarRegla(new ReglaPromocion(
-                "Pack Volumen > 5 artículos (5%)",
-                p -> p.contarArticulosTotales() > 5,
-                importe -> importe * 0.95
         ));
 
         // Artículos de prueba
@@ -1154,7 +1292,7 @@ public class Reto07MotorPromociones {
         Articulo raton   = new Articulo("A2", "Ratón Gaming", 30.0, "Periféricos");
         Articulo cable   = new Articulo("A3", "Cable USB-C", 5.0, "Accesorios");
 
-        // Pedido 1: Cliente VIP que gasta 150€ con 6 artículos
+        // Pedido 1: Cliente VIP que gasta 165€ con 6 artículos
         Cliente vip = new Cliente("C1", "Elena Morales", true);
         Pedido pedido1 = new Pedido("PED-2025-01", vip);
         pedido1.agregarLinea(teclado, 2); // 120€
@@ -1185,22 +1323,22 @@ En el desarrollo de videojuegos y motores de simulación, la Programación Orien
 Diseña un **simulador de combate táctico por turnos** aplicando herencia, clases abstractas, interfaces de habilidad y ligadura dinámica:
 1. **Clase Abstracta `Personaje`:**
    - Atributos protegidos: `nombre` (`String`), `puntosVida` (`int`), `vidaMaxima` (`int`), `ataqueBase` (`int`) y `defensaBase` (`int`).
-   - Constructor canónico que inicialice y valide los atributos (vida máxima no puede ser inferior a 1).
+   - Constructor canónico que inicialice y valide los atributos (`vidaMaxima` no puede ser inferior a `1`; en caso contrario lanza `IllegalArgumentException`).
    - Métodos concretos:
      - `public boolean estaVivo()`: devuelve `puntosVida > 0`.
      - `public void recibirDanio(int danioBruto)`: resta `Math.max(1, danioBruto - defensaBase)` a los puntos de vida (sin permitir valores negativos).
      - `public void curar(int puntos)`: suma vida sin sobrepasar `vidaMaxima`.
    - Método abstracto:
-     - `public abstract void ejecutarTurno(List<Personaje> aliados, List<Personaje> enemigos);`
+     - `public abstract void ejecutarTurno(Personaje[] aliados, Personaje[] enemigos);`
 2. **Interfaces de Habilidades:**
    - `interface Magico`: declara métodos `int getMana()`, `void consumirMana(int coste)` y `void recargarMana(int cantidad)`.
    - `interface Sanador`: declara método `void aplicarCuracion(Personaje objetivo)`.
 3. **Subclases Concretas de Personajes:**
-   - **`Guerrero` (`extends Personaje`):** Ataca al enemigo vivo con mayor vida. Si la vida del guerrero está por debajo del 40% de su vida máxima, entra en *modo furia* multiplicando su ataque por 1.5.
-   - **`Mago` (`extends Personaje implements Magico`):** Posee `mana` (máximo 100). Si tiene al menos 30 puntos de maná, lanza una *Explosión Arcana* que daña a **todos los enemigos vivos** por igual consumiendo 30 de maná. Si no tiene maná suficiente, realiza un ataque físico débil al enemigo más cercano y recarga 15 de maná.
-   - **`Clerigo` (`extends Personaje implements Magico, Sanador`):** Posee `mana` (máximo 80). En su turno, busca al aliado vivo con menor porcentaje de salud. Si tiene menos del 70% de vida y el clérigo tiene maná (`>= 25`), lo cura consumiendo 25 de maná. De lo contrario, ataca al enemigo más débil.
+   - **`Guerrero` (`extends Personaje`):** Ataca al enemigo vivo con mayor vida. Si la vida del guerrero está por debajo del 40% de su vida máxima, entra en *modo furia* multiplicando su ataque por `1.5`.
+   - **`Mago` (`extends Personaje implements Magico`):** Posee `mana` (máximo `100`). Si tiene al menos `30` puntos de maná, lanza una *Explosión Arcana* que daña a **todos los enemigos vivos** por igual (`40` de daño bruto) consumiendo `30` de maná. Si no tiene maná suficiente, realiza un ataque físico débil (`ataqueBase / 2`) al primer enemigo vivo y recarga `15` de maná.
+   - **`Clerigo` (`extends Personaje implements Magico, Sanador`):** Posee `mana` (máximo `80`). En su turno, busca al aliado vivo con menor porcentaje de salud. Si tiene menos del 70% de vida y el clérigo tiene maná (`>= 25`), lo cura consumiendo `25` de maná. De lo contrario, ataca al enemigo vivo con menor vida.
 4. **Clase `MotorBatalla`:**
-   - Contiene dos bandos: `List<Personaje> equipoAzul` y `List<Personaje> equipoRojo`.
+   - Contiene dos bandos: `Personaje[] equipoAzul` y `Personaje[] equipoRojo`.
    - Método `public void simularCombate()`: ejecuta rondas de combate por turnos en bucle. En cada ronda, todos los personajes vivos de ambos bandos ejecutan su turno polimórficamente (`p.ejecutarTurno(...)`). La batalla concluye cuando uno de los dos equipos queda completamente fuera de combate.
 
 :::tip[Pista Polimórfica]
@@ -1211,10 +1349,6 @@ En el bucle de batalla, la clase `MotorBatalla` nunca debe preguntar con `instan
 <summary>💡 Ver Solución Comentada en Java 25 LTS</summary>
 
 ```java
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-
 public class Reto08CombateTacticoRPG {
 
     // 1. CLASE ABSTRACTA BASE
@@ -1226,6 +1360,9 @@ public class Reto08CombateTacticoRPG {
         protected int defensaBase;
 
         public Personaje(String nombre, int vidaMaxima, int ataqueBase, int defensaBase) {
+            if (vidaMaxima < 1) {
+                throw new IllegalArgumentException("La vida máxima debe ser al menos 1.");
+            }
             this.nombre = nombre;
             this.vidaMaxima = vidaMaxima;
             this.puntosVida = vidaMaxima;
@@ -1257,7 +1394,7 @@ public class Reto08CombateTacticoRPG {
         public int getPuntosVida() { return puntosVida; }
 
         // MÉTODO ABSTRACTO POLIMÓRFICO
-        public abstract void ejecutarTurno(List<Personaje> aliados, List<Personaje> enemigos);
+        public abstract void ejecutarTurno(Personaje[] aliados, Personaje[] enemigos);
 
         @Override
         public String toString() {
@@ -1278,19 +1415,20 @@ public class Reto08CombateTacticoRPG {
 
     // 3. SUBCLASES CONCRETAS
 
-    // Guerrero: Ataca al enemigo con más vida; modo furia si vida < 40%
+    // Guerrero: Ataca al enemigo vivo con más vida; modo furia si vida < 40%
     public static class Guerrero extends Personaje {
         public Guerrero(String nombre) {
             super(nombre, 220, 35, 12);
         }
 
         @Override
-        public void ejecutarTurno(List<Personaje> aliados, List<Personaje> enemigos) {
-            Personaje objetivo = enemigos.stream()
-                    .filter(Personaje::estaVivo)
-                    .max(Comparator.comparingInt(Personaje::getPuntosVida))
-                    .orElse(null);
-
+        public void ejecutarTurno(Personaje[] aliados, Personaje[] enemigos) {
+            Personaje objetivo = null;
+            for (Personaje e : enemigos) {
+                if (e.estaVivo() && (objetivo == null || e.getPuntosVida() > objetivo.getPuntosVida())) {
+                    objetivo = e;
+                }
+            }
             if (objetivo == null) return;
 
             int danio = this.ataqueBase;
@@ -1305,7 +1443,7 @@ public class Reto08CombateTacticoRPG {
         }
     }
 
-    // Mago: Ataque en área si tiene maná (>= 30), o recarga
+    // Mago: Ataque en área si tiene maná (>= 30), o ataque físico débil + recarga 15
     public static class Mago extends Personaje implements Magico {
         private int mana = 100;
 
@@ -1318,7 +1456,7 @@ public class Reto08CombateTacticoRPG {
         @Override public void recargarMana(int c) { this.mana = Math.min(100, this.mana + c); }
 
         @Override
-        public void ejecutarTurno(List<Personaje> aliados, List<Personaje> enemigos) {
+        public void ejecutarTurno(Personaje[] aliados, Personaje[] enemigos) {
             if (this.mana >= 30) {
                 consumirMana(30);
                 System.out.printf("🔮 %s lanza ¡EXPLOSIÓN ARCANA EN ÁREA! (Maná restante: %d)%n", this.nombre, this.mana);
@@ -1326,13 +1464,21 @@ public class Reto08CombateTacticoRPG {
                     if (e.estaVivo()) e.recibirDanio(40);
                 }
             } else {
-                recargarMana(20);
-                System.out.printf("🪄 %s no tiene suficiente maná; medita y recupera 20 de maná (Maná: %d)%n", this.nombre, this.mana);
+                Personaje objetivo = null;
+                for (Personaje e : enemigos) {
+                    if (e.estaVivo()) { objetivo = e; break; }
+                }
+                recargarMana(15);
+                if (objetivo != null) {
+                    System.out.printf("🪄 %s sin maná suficiente: ataca débilmente a %s y recarga 15 maná (Maná: %d)%n",
+                            this.nombre, objetivo.getNombre(), this.mana);
+                    objetivo.recibirDanio(this.ataqueBase / 2);
+                }
             }
         }
     }
 
-    // Clérigo: Cura al aliado más herido o ataca al más débil
+    // Clérigo: Cura al aliado más herido (< 70%) o ataca al enemigo más débil
     public static class Clerigo extends Personaje implements Magico, Sanador {
         private int mana = 80;
 
@@ -1353,19 +1499,23 @@ public class Reto08CombateTacticoRPG {
         }
 
         @Override
-        public void ejecutarTurno(List<Personaje> aliados, List<Personaje> enemigos) {
-            Personaje masHerido = aliados.stream()
-                    .filter(Personaje::estaVivo)
-                    .min(Comparator.comparingDouble(Personaje::porcentajeVida))
-                    .orElse(null);
+        public void ejecutarTurno(Personaje[] aliados, Personaje[] enemigos) {
+            Personaje masHerido = null;
+            for (Personaje a : aliados) {
+                if (a.estaVivo() && (masHerido == null || a.porcentajeVida() < masHerido.porcentajeVida())) {
+                    masHerido = a;
+                }
+            }
 
             if (masHerido != null && masHerido.porcentajeVida() < 0.70 && this.mana >= 25) {
                 aplicarCuracion(masHerido);
             } else {
-                Personaje objetivo = enemigos.stream()
-                        .filter(Personaje::estaVivo)
-                        .min(Comparator.comparingInt(Personaje::getPuntosVida))
-                        .orElse(null);
+                Personaje objetivo = null;
+                for (Personaje e : enemigos) {
+                    if (e.estaVivo() && (objetivo == null || e.getPuntosVida() < objetivo.getPuntosVida())) {
+                        objetivo = e;
+                    }
+                }
                 if (objetivo != null) {
                     System.out.printf("🔨 %s golpea con su maza bendita a %s%n", this.nombre, objetivo.getNombre());
                     objetivo.recibirDanio(this.ataqueBase);
@@ -1376,7 +1526,15 @@ public class Reto08CombateTacticoRPG {
 
     // 4. MOTOR DE COMBATE POLIMÓRFICO
     public static class MotorBatalla {
-        public static void simular(List<Personaje> equipoAzul, List<Personaje> equipoRojo) {
+        private final Personaje[] equipoAzul;
+        private final Personaje[] equipoRojo;
+
+        public MotorBatalla(Personaje[] equipoAzul, Personaje[] equipoRojo) {
+            this.equipoAzul = equipoAzul;
+            this.equipoRojo = equipoRojo;
+        }
+
+        public void simularCombate() {
             int ronda = 1;
 
             while (haySupervivientes(equipoAzul) && haySupervivientes(equipoRojo)) {
@@ -1397,36 +1555,47 @@ public class Reto08CombateTacticoRPG {
                 }
             }
 
-            System.out.println("
-🏁 ================= FIN DE LA BATALLA =================");
+            System.out.println("\n🏁 ================= FIN DE LA BATALLA =================");
             if (haySupervivientes(equipoAzul)) {
                 System.out.println("¡VICTORIA DEL EQUIPO AZUL!");
-                System.out.println("Supervivientes: " + equipoAzul.stream().filter(Personaje::estaVivo).toList());
+                mostrarSupervivientes(equipoAzul);
             } else {
                 System.out.println("¡VICTORIA DEL EQUIPO ROJO!");
-                System.out.println("Supervivientes: " + equipoRojo.stream().filter(Personaje::estaVivo).toList());
+                mostrarSupervivientes(equipoRojo);
             }
         }
 
-        private static boolean haySupervivientes(List<Personaje> equipo) {
-            return equipo.stream().anyMatch(Personaje::estaVivo);
+        private static boolean haySupervivientes(Personaje[] equipo) {
+            for (Personaje p : equipo) {
+                if (p.estaVivo()) return true;
+            }
+            return false;
+        }
+
+        private static void mostrarSupervivientes(Personaje[] equipo) {
+            System.out.print("Supervivientes:");
+            for (Personaje p : equipo) {
+                if (p.estaVivo()) System.out.print(" " + p);
+            }
+            System.out.println();
         }
     }
 
     public static void main(String[] args) {
-        List<Personaje> equipoAzul = new ArrayList<>(List.of(
+        Personaje[] equipoAzul = {
             new Guerrero("Arthas (Guerrero)"),
             new Mago("Jaina (Maga)"),
             new Clerigo("Anduin (Clérigo)")
-        ));
+        };
 
-        List<Personaje> equipoRojo = new ArrayList<>(List.of(
+        Personaje[] equipoRojo = {
             new Guerrero("Grommash (Orco Guerrero)"),
             new Mago("Guldan (Brujo Mago)"),
             new Guerrero("Varok (Orco Berserker)")
-        ));
+        };
 
-        MotorBatalla.simular(equipoAzul, equipoRojo);
+        MotorBatalla batalla = new MotorBatalla(equipoAzul, equipoRojo);
+        batalla.simularCombate();
     }
 }
 ```

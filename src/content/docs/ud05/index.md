@@ -37,7 +37,7 @@ Cuando analizamos las entidades de un dominio, es muy frecuente encontrar concep
 
 ### 1.2. Taxonomía de Relaciones entre Clases
 
-En Programación Orientada a Objetos distinguimos cinco grandes formas en que una clase `A` puede relacionarse con otra clase `B`:
+En la [Unidad 4 (§8.1)](/ProgramacionDAM/ud04/#81-el-principio-tiene-un-has-a-agregación-y-composición-simple) introdujimos las relaciones básicas *«tiene-un»* mediante atributos de tipo objeto. En esta unidad ampliamos ese modelo hasta las **cinco grandes formas** en que una clase `A` puede relacionarse con otra clase `B`:
 
 | Relación | Lema conceptual | Descripción técnica | Ejemplo en Java |
 | :--- | :--- | :--- | :--- |
@@ -112,58 +112,49 @@ En los extremos de las líneas de asociación, agregación y composición se ind
 * **`0..*` (o simplemente `*`):** De cero a muchos (sin límite superior).
 * **`1..*`:** Al menos uno y hasta un número ilimitado (por ejemplo, una empresa debe tener como mínimo 1 empleado y puede tener muchos).
 
-### 1.4. Gestión de Relaciones `1..*` con `ArrayList<E>`
+### 1.4. Asociación Unidireccional, Bidireccional y Relaciones `1..*` con Arrays
 
-Cuando una clase mantiene una relación de *uno a muchos* (`1..*` o `0..*`), como una `Universidad` que tiene cientos de `Estudiantes` o un `Inventario` lleno de `Productos`, los arrays estáticos tradicionales (`Estudiante[]`) resultan rígidos porque nos obligan a fijar un tamaño máximo al instanciarlos.
+En la [Unidad 4 (§8.2)](/ProgramacionDAM/ud04/#82-gestión-de-múltiples-objetos-arrays-de-objetos-como-atributo-de-clase) vimos cómo una clase contenedora puede gestionar múltiples objetos mediante un **array de objetos** junto con un contador de elementos activos. Al modelar asociaciones y relaciones *uno a muchos* (`1..*` o `0..*`), conviene distinguir también la **navegabilidad**:
 
-Aunque estudiaremos a fondo el marco de colecciones en la **Unidad 6**, es fundamental conocer desde ahora la clase **`java.util.ArrayList<E>`**, que actúa como un array dinámico cuyo tamaño crece y decrece automáticamente a medida que insertamos o eliminamos objetos:
+* **Asociación unidireccional:** solo una de las dos clases guarda referencia a la otra (por ejemplo, `Cliente` conoce su `Direccion`, pero `Direccion` no necesita saber a qué `Cliente` pertenece).
+* **Asociación bidireccional:** ambas clases se conocen mutuamente (por ejemplo, un `Departamento` mantiene un array `Empleado[]` y cada `Empleado` guarda una referencia a su `Departamento`). Hay que mantener ambos lados sincronizados al dar de alta o baja un vínculo.
 
 ```java
-import java.util.ArrayList;
-import java.util.Iterator;
+public class Modulo {
+    private final String nombre;
+    public Modulo(String nombre) { this.nombre = nombre; }
+    public String getNombre() { return this.nombre; }
+}
 
-public class EjemploRelacionMuchos {
-    public static void main(String[] args) {
-        // 1. Declaración parametrizada con el tipo de objeto entre ángulos < >
-        ArrayList<String> modulos = new ArrayList<>();
+public class CicloFormativo {
+    private final String nombre;
+    private final Modulo[] modulos; // Relación 1..* con array de objetos
+    private int totalModulos;
 
-        // 2. Inserción de elementos al final (add) o en un índice concreto
-        modulos.add("Programación");
-        modulos.add("Bases de Datos");
-        modulos.add(1, "Entornos de Desarrollo"); // Desplaza el resto a la derecha
+    public CicloFormativo(String nombre, int maxModulos) {
+        this.nombre = nombre;
+        this.modulos = new Modulo[maxModulos];
+        this.totalModulos = 0;
+    }
 
-        // 3. Consulta de tamaño (size) y acceso por índice (get)
-        System.out.println("Total módulos: " + modulos.size());
-        System.out.println("Primer módulo: " + modulos.get(0));
-
-        // 4. Recorrido completo con for-each
-        for (String m : modulos) {
-            System.out.println(" - " + m);
+    public boolean anadirModulo(Modulo m) {
+        if (m == null || this.totalModulos >= this.modulos.length) {
+            return false;
         }
+        this.modulos[this.totalModulos++] = m;
+        return true;
+    }
 
-        // 5. Eliminación segura durante un recorrido usando Iterator
-        Iterator<String> it = modulos.iterator();
-        while (it.hasNext()) {
-            String actual = it.next();
-            if (actual.startsWith("Entornos")) {
-                it.remove(); // Elimina de forma segura sin lanzar ConcurrentModificationException
-            }
+    public void listarModulos() {
+        System.out.println("Módulos de " + this.nombre + " (" + this.totalModulos + "):");
+        for (int i = 0; i < this.totalModulos; i++) {
+            System.out.println(" - " + this.modulos[i].getNombre());
         }
     }
 }
 ```
 
-| Método de `ArrayList<E>` | Descripción |
-| :--- | :--- |
-| `boolean add(E elemento)` | Añade el objeto al final de la lista. |
-| `void add(int index, E elemento)` | Inserta el objeto en la posición `index` desplazando los siguientes. |
-| `E get(int index)` | Devuelve la referencia al objeto situado en la posición `index` (`0` a `size() - 1`). |
-| `E set(int index, E elemento)` | Sustituye el elemento de la posición `index` por el nuevo objeto. |
-| `int size()` | Devuelve el número actual de elementos almacenados (equivalente a `.length` en arrays). |
-| `boolean isEmpty()` / `void clear()` | Comprueba si está vacía / Vacía por completo la lista. |
-| `boolean contains(Object o)` | Devuelve `true` si existe un objeto igual en la lista (**invoca internamente a `equals()`**). |
-| `int indexOf(Object o)` | Devuelve la primera posición donde se encuentra `o` (según `equals()`), o `-1` si no está. |
-| `E remove(int index)` / `boolean remove(Object o)` | Elimina por posición o elimina la primera aparición igual según `equals()`. |
+> **📌 Conexión con la Unidad 6:** En esta unidad seguimos modelando las multiplicidades `1..*` con arrays de objetos para centrarnos en el diseño orientado a objetos. En la **Unidad 6 (Genéricos y Colecciones de Datos)** sustituiremos estos arrays de tamaño fijo por colecciones dinámicas como `ArrayList<E>`, conjuntos (`Set`) y mapas (`Map`).
 
 ---
 
@@ -195,50 +186,29 @@ public class Punto2D {
 }
 ```
 
-### 2.1. Preservar los Modificadores de Acceso (El Peligro de las Referencias Mutables)
+### 2.1. Preservar los Modificadores de Acceso en Objetos Compuestos
 
-En una relación de composición declaramos los atributos de la clase contenedora como `private` para proteger su estado. Sin embargo, cuando un atributo es un **objeto mutable** (como nuestro `Punto2D`, que tiene métodos `setX` y `setY`), debemos extremar la precaución en cualquier método que intercambie referencias con el exterior:
+En la [Unidad 4 (§7.1)](/ProgramacionDAM/ud04/#71-clases-inmutables-el-peligro-de-las-referencias-mutables-y-la-copia-defensiva) ya comprobamos cómo devolver o guardar directamente la referencia a un array mutable provoca fugas de privacidad (*privacy leaks*). En una relación de **composición fuerte** con objetos propios mutables (como nuestro `Punto2D` dentro de `Rectangulo`), el problema es exactamente el mismo:
 
-1. **Si el atributo es de tipo primitivo (`int`, `double`):** los getters y setters copian los bits del valor. El atributo interno sigue totalmente a salvo.
-2. **Si el atributo es un objeto inmutable (`String`, `LocalDate`, `Integer`):** aunque devolvamos o guardemos su referencia directamente, nadie puede alterar el contenido del objeto porque carece de métodos mutadores.
-3. **Si el atributo es un objeto mutable (`Punto2D`, `Date`, un array, otra clase propia):**
-   * **¡Peligro en el Getter!** Si escribimos `public Punto2D getVertice() { return this.vertice; }`, estamos entregando al código exterior la dirección de memoria exacta de nuestro objeto privado. Si el cliente hace `rect.getVertice().setX(9999)`, habrá modificado el interior del rectángulo saltándose todas nuestras validaciones. **¡Hemos convertido en público un objeto privado!**
-   * **¡Peligro en el Constructor y en el Setter!** Si escribimos `public Rectangulo(Punto2D v, ...) { this.vertice = v; }` o `public void setVertice(Punto2D v) { this.vertice = v; }`, el rectángulo no es dueño exclusivo de su vértice: comparte el mismo objeto en el `Heap` con quien se lo pasó por parámetro. Cualquier cambio posterior sobre la variable externa alterará silenciosamente al rectángulo.
-
-```java
-// ❌ IMPLEMENTACIÓN PELIGROSA (Rompe el encapsulamiento y la composición)
-class RectanguloInseguro {
-    private Punto2D vertice;
-    private double ancho, alto;
-
-    public RectanguloInseguro(Punto2D v, double ancho, double alto) {
-        this.vertice = v; // ❌ Peligro: comparte la referencia externa
-        this.ancho = ancho;
-        this.alto = alto;
-    }
-
-    public Punto2D getVertice() {
-        return this.vertice; // ❌ Peligro: regala la referencia privada al exterior
-    }
-
-    public void setVertice(Punto2D v) {
-        this.vertice = v; // ❌ Peligro: adopta una referencia controlada desde fuera
-    }
-}
-```
+* Si el **constructor** o el **setter** asigna `this.vertice = v;`, `Rectangulo` comparte su vértice con código externo.
+* Si el **getter** devuelve `return this.vertice;`, cualquiera puede ejecutar `rect.getVertice().setX(9999)` y alterar el estado privado del rectángulo saltándose sus validaciones.
 
 :::caution[Regla de Oro de la Composición Segura]
-Salvo que necesites deliberadamente compartir estado (por ejemplo, en una agregación o caché compartida), **nunca intercambies directamente referencias a objetos mutables que sean PARTE interna de tu objeto**. En constructores, setters y getters debes trabajar siempre con **copias defensivas**.
-:::
-
-Por ejemplo, para que `getVertice()` en `Rectangulo` sea 100% seguro, debemos instanciar y devolver un nuevo `Punto2D` con las mismas coordenadas en una sola línea:
+Salvo que necesites deliberadamente compartir estado (por ejemplo, en una **agregación**), **nunca intercambies referencias directas a objetos mutables que sean parte exclusiva de tu clase**. En constructores, setters y getters devuelve y almacena siempre **copias defensivas**:
 
 ```java
-// ✅ Getter seguro: devuelve un clon independiente del vértice interno
+// ✅ Getter y constructor seguros: trabajan con copias independientes de Punto2D
+public Rectangulo(Punto2D v, double ancho, double alto) {
+    this.vertice = new Punto2D(v.getX(), v.getY());
+    this.ancho = ancho;
+    this.alto = alto;
+}
+
 public Punto2D getVertice() {
     return new Punto2D(this.vertice.getX(), this.vertice.getY());
 }
 ```
+:::
 
 ### 2.2. Copia Superficial (*Shallow Copy*) vs. Copia Profunda (*Deep Copy*)
 
@@ -480,8 +450,9 @@ Cuando ejecutamos `new Alumno(...)`, el objeto se construye de arriba hacia abaj
 2. Después se ejecuta el constructor de `Persona` (inicializando `nombre` y `fechaNacimiento`).
 3. Finalmente se ejecuta el resto del constructor de `Alumno` (inicializando `grupo` y `notaMedia`).
 
-Para garantizar este orden, **la primera instrucción de todo constructor es siempre una llamada al constructor de su superclase mediante `super(...)`** (salvo que llame a otro constructor de la misma clase con `this(...)`, el cual a su vez llamará a `super(...)`).
-* Si no escribimos `super(...)` explícitamente, el compilador de Java inserta de forma invisible en la primera línea una llamada sin argumentos: **`super();`**.
+Para garantizar este orden, **todo constructor invoca al constructor de su superclase mediante `super(...)`** (salvo que delegue en otro constructor de la misma clase con `this(...)`, el cual a su vez llamará a `super(...)`).
+* Si no escribimos `super(...)` explícitamente, el compilador de Java inserta de forma invisible al inicio una llamada sin argumentos: **`super();`**.
+* **Regla clásica vs. Java 25 LTS:** Hasta Java 24, `super(...)` o `this(...)` debían ser obligatoriamente la **primera instrucción** del constructor. A partir de **Java 25 LTS** (JEP 513, *Flexible Constructor Bodies*), el lenguaje permite incluir sentencias previas (por ejemplo, validar parámetros o hacer cálculos locales) antes de `super(...)`, siempre que dichas sentencias **no accedan a `this` ni a miembros de instancia** del objeto aún sin construir.
 
 #### El Error Clásico de Examen con `super()`
 Observa qué ocurre cuando la clase padre define un constructor con parámetros (perdiendo así el constructor vacío por defecto) y la subclase olvida invocar a `super(...)`:
@@ -516,8 +487,8 @@ class Empleado extends Persona {
 ```
 
 #### Reglas de Convivencia entre `super(...)` y `this(...)`
-1. `super(...)` y `this(...)` **no pueden aparecer juntos en el mismo constructor**, porque ambos exigen ser la primera sentencia ejecutable.
-2. Si un constructor delega en otro de su misma clase con `this(...)`, será ese segundo constructor el encargado de llamar a `super(...)`:
+1. `super(...)` y `this(...)` **no pueden aparecer juntos en el mismo constructor**: un constructor delega o bien en su superclase o bien en otro constructor de la misma clase.
+2. Si un constructor delega en otro de su misma clase con `this(...)`, será ese segundo constructor el encargado de invocar a `super(...)`:
 
 ```java
 class Base {
@@ -532,19 +503,19 @@ class Derivada extends Base {
     }
 
     public Derivada(int x) {
-        super();  // Primera línea: construye Base
+        super();  // Construye la parte heredada de Base
         this.dato = x;
         System.out.println("2. Constructor de Derivada con dato = " + this.dato);
     }
 }
 ```
 
-> **💡 Truco avanzado:** ¿Qué ocurre si antes de llamar a `super(...)` necesitas realizar un cálculo complejo para pasarlo como argumento al constructor del padre, pero Java te prohíbe escribir código antes de `super(...)`? La solución consiste en crear un **método privado y estático (`private static`)** en la subclase e invocarlo directamente dentro de los paréntesis: `super(calcularValorInicial(param));`.
+> **💡 Cálculos previos a `super(...)`:** En versiones anteriores a Java 25 (donde no se podía escribir ninguna instrucción antes de `super(...)`), el patrón clásico para calcular un argumento antes de invocar al padre consistía en usar un **método `private static`** dentro de los paréntesis: `super(calcularValorInicial(param));`. En **Java 25 LTS** ya puedes escribir también esa validación o cálculo local en líneas previas a `super(...)` siempre que no utilices `this`.
 
 :::danger[Errores típicos a evitar en Herencia]
 * ❌ Olvidar `super(...)` cuando la superclase no tiene constructor sin parámetros.
 * ❌ Pensar que los constructores se heredan automáticamente en la clase hija.
-* ❌ Escribir instrucciones antes de `super(...)` o intentar poner `this(...)` y `super(...)` en el mismo constructor.
+* ❌ Intentar usar `this(...)` y `super(...)` en el mismo constructor, o acceder a atributos de instancia (`this.campo`) antes de que se ejecute `super(...)`.
 * ❌ Intentar acceder directamente a atributos `private` del padre sin usar `protected` o getters/setters.
 * ❌ Confundir sobrescritura (`@Override`, misma firma) con sobrecarga (distintos parámetros).
 :::
@@ -581,16 +552,10 @@ class CocheBien {
 
 ### 3.3. Visibilidad `protected` y Acceso a Miembros Heredados
 
-Cuando una subclase hereda de su superclase, recibe todos sus atributos y métodos de instancia, pero **no puede acceder directamente por su nombre a los miembros declarados como `private`** en la superclase (solo podría leerlos o modificarlos a través de métodos públicos o protegidos del padre).
+En la [Unidad 4 (§3.1)](/ProgramacionDAM/ud04/#31-la-tabla-maestra-de-modificadores-de-acceso-en-java) vimos la tabla completa de los cuatro modificadores de acceso de Java (`private`, paquete, `protected` y `public`). Al trabajar con **herencia**, el matiz clave entre `private` y `protected` es:
 
-Si diseñamos una clase pensando en que tendrá descendientes y queremos que las subclases accedan directamente a sus atributos sin exponerlos al resto del mundo, utilizamos el modificador **`protected`**:
-
-| Modificador | Misma Clase | Mismo Paquete | Subclase (otro paquete) | Resto del Mundo |
-| :--- | :---: | :---: | :---: | :---: |
-| **`public`** | ✅ Sí | ✅ Sí | ✅ Sí | ✅ Sí |
-| **`protected`** | ✅ Sí | ✅ Sí | ✅ Sí (por herencia) | ❌ No |
-| *(Por defecto / paquete)* | ✅ Sí | ✅ Sí | ❌ No | ❌ No |
-| **`private`** | ✅ Sí | ❌ No | ❌ No | ❌ No |
+* **Miembros `private` de la superclase:** la subclase los hereda en memoria como parte del objeto, pero **no puede acceder a ellos directamente por su nombre**; debe leerlos o modificarlos a través de getters/setters `public` o `protected` del padre.
+* **Miembros `protected` de la superclase:** son accesibles directamente desde cualquier subclase —**incluso si la subclase vive en un paquete distinto**—, manteniendo bloqueado el acceso para clases ajenas de otros paquetes. (Ojo: desde otro paquete, la subclase solo puede acceder al miembro `protected` sobre instancias de su propio tipo o subtipos, no sobre una referencia genérica de la superclase).
 
 ### 3.4. Sobrescritura (`@Override`) y Ampliación de Métodos con `super.metodo()`
 
@@ -672,37 +637,33 @@ class Profesor extends Persona {
 2. **Permisos de acceso:** El método sobrescrito en la hija **puede ampliar la visibilidad** respecto al padre (por ejemplo, pasar de `protected` a `public`), pero **nunca restringirla** (no puedes pasar de `public` a `protected` o `private`).
 3. **Métodos `static`:** Los métodos estáticos pertenecen a la clase y **no se pueden sobrescribir** (no participan en el polimorfismo).
 
-### 3.5. El Modificador `final` en los 5 Contextos de Java y Clases Selladas (`sealed`)
+### 3.5. Bloqueo de Herencia con `final` y Clases Selladas (`sealed`)
 
-La palabra clave `final` actúa siempre como un cerrojo de inmutabilidad o bloqueo de extensión, pero su efecto exacto depende de dónde se coloque:
+En la [Unidad 2 (§4.3)](/ProgramacionDAM/ud02/#43-constantes-con-la-palabra-clave-final) y la [Unidad 4 (§3.3 y §5.3)](/ProgramacionDAM/ud04/#33-atributos-inmutables-con-la-palabra-reservada-final) ya vimos el uso de `final` en variables locales, parámetros y atributos (constantes y referencias fijas). En el ámbito de la **herencia**, `final` incorpora dos usos fundamentales para bloquear la extensión:
 
-| Contexto de `final` | Sintaxis de ejemplo | Efecto exacto |
+| Contexto de `final` en Herencia | Sintaxis de ejemplo | Efecto exacto |
 | :--- | :--- | :--- |
 | **1. En una Clase** | `public final class String { ... }` | **Prohíbe la herencia:** ninguna clase puede hacer `extends` de ella. Ahí termina su rama jerárquica. |
 | **2. En un Método** | `public final void autenticar() { ... }` | **Prohíbe la sobrescritura:** las subclases heredan el método y pueden usarlo, pero no pueden redefinirlo con `@Override`. |
-| **3. En un Atributo / Variable Primitiva** | `final double PI = 3.14159265;` | **Valor constante:** una vez asignado (en la declaración o en el constructor), su valor binario no puede modificarse jamás. |
-| **4. En una Variable de Referencia** | `final Alumno a = new Alumno(...);` | **Puntero constante:** la variable `a` apuntará siempre al mismo objeto en el `Heap` (no puede hacer `a = otro`), aunque los datos internos del objeto sí puedan mutar si la clase es mutable. |
-| **5. En un Parámetro de Método** | `void procesar(final int codigo)` | **Parámetro bloqueado:** impide reasignar el parámetro `codigo` dentro del cuerpo del método. |
 
 #### Jerarquías Selladas en Java Moderno (`sealed`, `permits`, `non-sealed`)
-Históricamente en Java una clase solo tenía dos extremos: o era `final` (nadie podía heredar de ella) o estaba abierta a que cualquier clase desconocida la extendiera. En **Java 25 LTS** disponemos de las **clases e interfaces selladas (`sealed`)**, que permiten al autor de una superclase declarar exactamente qué subclases están autorizadas a extenderla mediante la cláusula **`permits`**:
+Históricamente en Java una clase solo tenía dos extremos: o era `final` (nadie podía heredar de ella) o estaba abierta a que cualquier clase desconocida la extendiera. Desde Java 17 (estándar en **Java 25 LTS**) disponemos de las **clases e interfaces selladas (`sealed`)**, que permiten al autor de una superclase declarar exactamente qué subclases están autorizadas a extenderla mediante la cláusula **`permits`**:
 
 ```java
 // Solo Circulo, Rectangulo y Triangulo pueden heredar de FiguraSellada
 public abstract sealed class FiguraSellada permits Circulo, Rectangulo, Triangulo { }
 
-//Toda subclase permitida debe declararse como: final, sealed o non-sealed
+// Toda subclase permitida debe declararse como: final, sealed o non-sealed
 public final class Circulo extends FiguraSellada { }
 public final class Rectangulo extends FiguraSellada { }
 public non-sealed class Triangulo extends FiguraSellada { } // Reabre su rama a futuros hijos
 ```
 
-### 3.6. Destruir Objetos de Tipo Recurso (`AutoCloseable` y `Cleaner`)
+### 3.6. Limpieza de Recursos en Jerarquías (`AutoCloseable` y `Cleaner`)
 
-Algunos objetos reservan recursos críticos del sistema operativo fuera del `Heap` de Java (descriptores de ficheros abiertos, sockets de red, conexiones a bases de datos).
-* **El método `finalize()` de `Object` está obsoleto (*deprecated for removal*):** nunca debe utilizarse porque el Recolector de Basura (*Garbage Collector*) no garantiza cuándo se ejecutará ni si llegará a ejecutarse antes de que termine el programa.
-* **La solución estándar: `AutoCloseable` + `try-with-resources`:** cualquier clase que gestione un recurso debe implementar la interfaz `AutoCloseable` (definiendo `public void close()`) para que pueda abrirse dentro de un bloque `try (Recurso r = new Recurso()) { ... }`, garantizando su cierre automático e inmediato al salir del bloque.
-* **Red de seguridad en Java 9+: `java.lang.ref.Cleaner`:** cuando se necesita registrar una acción de limpieza asíncrona en caso de que el programador olvide cerrar el recurso, se utiliza `Cleaner.create()` registrando una tarea `Runnable` que no retenga referencias a la instancia externa.
+Como ya vimos en la [Unidad 3 (§2.4)](/ProgramacionDAM/ud03/#24-la-sentencia-moderna-try-with-resources-java-7) y la [Unidad 4 (§4.6)](/ProgramacionDAM/ud04/#46-destrucción-de-objetos-y-el-recolector-de-basura-garbage-collector), el antiguo método `finalize()` de `Object` está obsoleto y **no debe sobrescribirse**: cualquier clase que gestione recursos externos (ficheros, sockets, conexiones) debe implementar **`AutoCloseable`** y usarse con `try-with-resources`.
+
+* **Red de seguridad adicional (`java.lang.ref.Cleaner`, desde Java 9):** si una biblioteca necesita registrar una acción de limpieza en segundo plano por si el programador olvida cerrar el recurso, utiliza `Cleaner.create()` registrando una tarea que no mantenga referencia al objeto original.
 
 ---
 
@@ -874,11 +835,11 @@ class Rana extends Anfibio implements Depredador, Presa {
 Si todas las subclases de una jerarquía (`Alumno` y `Profesor`) deben implementar la interfaz `Imprimible`, no hace falta repetir `implements Imprimible` en cada hija: basta con que la superclase `Persona` implemente la interfaz (`public abstract class Persona implements Imprimible`), y todas sus descendientes heredarán automáticamente esa condición, pudiendo ampliar los métodos con `super`:
 
 ```java
-import java.util.ArrayList;
+import java.util.Arrays;
 
 public interface Imprimible {
     String contenidoString();
-    ArrayList<String> contenidoArrayList();
+    String[] contenidoCampos();
 }
 
 abstract class PersonaImprimible implements Imprimible {
@@ -887,15 +848,13 @@ abstract class PersonaImprimible implements Imprimible {
     public PersonaImprimible(String nombre) { this.nombre = nombre; }
 
     @Override
-    public ArrayList<String> contenidoArrayList() {
-        ArrayList<String> datos = new ArrayList<>();
-        datos.add("nombre=" + this.nombre);
-        return datos;
+    public String[] contenidoCampos() {
+        return new String[] { "nombre=" + this.nombre };
     }
 
     @Override
     public String contenidoString() {
-        return "{" + String.join(", ", contenidoArrayList()) + "}";
+        return "{" + String.join(", ", contenidoCampos()) + "}";
     }
 }
 
@@ -907,12 +866,13 @@ class AlumnoImprimible extends PersonaImprimible {
         this.grupo = grupo;
     }
 
-    // Reutiliza la lista generada por PersonaImprimible y añade su atributo propio
+    // Reutiliza el array generado por PersonaImprimible y añade su atributo propio
     @Override
-    public ArrayList<String> contenidoArrayList() {
-        ArrayList<String> datos = super.contenidoArrayList();
-        datos.add("grupo=" + this.grupo);
-        return datos;
+    public String[] contenidoCampos() {
+        String[] base = super.contenidoCampos();
+        String[] ampliado = Arrays.copyOf(base, base.length + 1);
+        ampliado[base.length] = "grupo=" + this.grupo;
+        return ampliado;
     }
 }
 ```
@@ -1014,11 +974,11 @@ class GeneradorEstrellas implements Leible {
 }
 ```
 
-2. **Métodos estáticos en interfaces (`static`):** permiten incluir métodos de utilidad o factoría directamente dentro de la interfaz (ej. `Comparator.comparing(...)` o `List.of(...)`) sin tener que crear clases auxiliares aparte.
+2. **Métodos estáticos en interfaces (`static`):** permiten incluir métodos de utilidad o factoría directamente dentro de la interfaz (ej. `Comparator.comparing(...)`) sin tener que crear clases auxiliares aparte.
 3. **Métodos privados en interfaces (`private`, desde Java 9):** permiten extraer código común reutilizado por varios métodos `default` dentro de la misma interfaz sin exponerlo como público.
 
 #### Ordenación Natural de Objetos Complejos con `Comparable<T>`
-Una de las interfaces más utilizadas de la biblioteca estándar es **`java.lang.Comparable<T>`**, que dota a los objetos de una clase de un **orden natural** para que puedan clasificarse automáticamente con `Arrays.sort(array)` o `Collections.sort(lista)`:
+Una de las interfaces más utilizadas de la biblioteca estándar es **`java.lang.Comparable<T>`**, que dota a los objetos de una clase de un **orden natural** para que puedan clasificarse automáticamente con `Arrays.sort(array)` (y en la Unidad 6, también con colecciones dinámicas):
 
 ```java
 import java.util.Arrays;
@@ -1225,8 +1185,8 @@ public class Cuento {
 }
 ```
 
-#### Cómo hacer *Downcasting* Seguro: `instanceof` Clásico vs. *Pattern Matching* (Java 25 LTS)
-Antes de realizar cualquier *downcasting*, debemos verificar que el objeto real en memoria sea instancia de la clase destino usando el operador **`instanceof`**. En **Java 25 LTS**, el **Pattern Matching para `instanceof`** nos permite comprobar el tipo y declarar la variable ya convertida en un solo paso, ahorrándonos el casting manual redundante:
+#### Cómo hacer *Downcasting* Seguro: `instanceof` Clásico vs. *Pattern Matching* (Java 16+)
+Antes de realizar cualquier *downcasting*, debemos verificar que el objeto real en memoria sea instancia de la clase destino usando el operador **`instanceof`**. Desde **Java 16** (estándar en Java 17, 21 y **Java 25 LTS**), el **Pattern Matching para `instanceof`** nos permite comprobar el tipo y declarar la variable ya convertida en un solo paso, ahorrándonos el casting manual redundante:
 
 ```java
 Seleccionable[] expedicion = {
@@ -1433,35 +1393,42 @@ new NombreInterfazOClase(argumentosConstructor) {
 };
 ```
 
-Observa cómo pasamos de crear clases externas (`CondicionPar`, `CondicionMenor10`) a utilizar **clases anónimas** con el método `removeIf(Predicate<T>)` de `ArrayList` (al compilar, el JDK genera los archivos `DemoClasesAnonimas$1.class` y `DemoClasesAnonimas$2.class`):
+Observa cómo pasamos de crear clases externas (`CondicionPar`, `CondicionMayorQue10`) a utilizar **clases anónimas** pasando un filtro `Predicate<Integer>` sobre un array de números (al compilar, el JDK genera los archivos `DemoClasesAnonimas$1.class` y `DemoClasesAnonimas$2.class`):
 
 ```java
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Predicate;
 
 public class DemoClasesAnonimas {
-    public static void main(String[] args) {
-        ArrayList<Integer> numeros = new ArrayList<>(List.of(1, 5, 8, 15, 50));
-        System.out.println("Inicial: " + numeros);
 
-        // 1ª Clase Anónima: implementa Predicate<Integer> al vuelo para borrar pares
-        numeros.removeIf(new Predicate<Integer>() {
+    static void imprimirSi(int[] datos, Predicate<Integer> condicion) {
+        for (int n : datos) {
+            if (condicion.test(n)) {
+                System.out.print(n + " ");
+            }
+        }
+        System.out.println();
+    }
+
+    public static void main(String[] args) {
+        int[] numeros = {1, 5, 8, 15, 50};
+
+        // 1ª Clase Anónima: implementa Predicate<Integer> al vuelo para mostrar pares
+        System.out.print("Pares: ");
+        imprimirSi(numeros, new Predicate<Integer>() {
             @Override
             public boolean test(Integer n) {
                 return n % 2 == 0;
             }
-        });
-        System.out.println("Sin pares: " + numeros); // [1, 5, 15]
+        }); // Salida: 8 50
 
-        // 2ª Clase Anónima: implementa Predicate<Integer> para borrar menores de 10
-        numeros.removeIf(new Predicate<Integer>() {
+        // 2ª Clase Anónima: implementa Predicate<Integer> para mostrar >= 10
+        System.out.print("Mayores o iguales a 10: ");
+        imprimirSi(numeros, new Predicate<Integer>() {
             @Override
             public boolean test(Integer n) {
-                return n < 10;
+                return n >= 10;
             }
-        });
-        System.out.println("Mayores o iguales a 10: " + numeros); // [15]
+        }); // Salida: 15 50
     }
 }
 ```
@@ -1478,16 +1445,11 @@ A partir de Java 8, el lenguaje incorporó soporte para el **paradigma de Progra
 
 Mientras que la programación imperativa y orientada a objetos se centra en secuencias de instrucciones que mutan el estado de los objetos, la **programación funcional** (basada en el *Cálculo Lambda* de Alonzo Church, 1930) modela los programas como la evaluación y composición de **funciones matemáticas sin efectos colaterales**:
 
-1. **Funciones de Primera Clase y de Orden Superior (*Higher-Order Functions*):** las funciones se tratan como un dato más; pueden guardarse en variables, pasarse como argumento a otros métodos (`sort`, `removeIf`, `forEach`) y devolverse como resultado de una función. (En Java, dado que todo gira en torno a objetos, una función lambda se envuelve bajo el capó como una instancia de una interfaz funcional).
+1. **Funciones de Primera Clase y de Orden Superior (*Higher-Order Functions*):** las funciones se tratan como un dato más; pueden guardarse en variables, pasarse como argumento a otros métodos (como `Arrays.sort` o nuestros propios métodos de filtrado) y devolverse como resultado de una función. (En Java, dado que todo gira en torno a objetos, una función lambda se envuelve bajo el capó como una instancia de una interfaz funcional).
 2. **Funciones Puras (*Pure Functions*):** una función es pura si su resultado depende **exclusivamente de sus parámetros de entrada** (determinista) y **no provoca ningún efecto colateral (*side effect*)** en el exterior (no muta atributos globales, no modifica los objetos recibidos ni imprime en consola).
 3. **Inmutabilidad:** los datos no se modifican tras crearse; cada transformación produce un nuevo valor u objeto independiente, eliminando de raíz los fallos por concurrencia o referencias compartidas.
 4. **Transparencia Referencial:** una expresión es referencialmente transparente si puede sustituirse en cualquier punto del programa por el valor que devuelve sin alterar el comportamiento del sistema (requiere funciones puras + objetos inmutables).
-5. **Mónadas (*Monads*):** abstracciones contenedoras que envuelven un valor y permiten encadenar transformaciones sobre él de forma declarativa y segura (cumpliendo las leyes de identidad y asociatividad). En Java usamos constantemente tres mónadas: **`Optional<T>`**, **`Stream<T>`** y **`CompletableFuture<T>`**:
-   ```java
-   Optional<Integer> suma = Optional.of(2)
-           .flatMap(a -> Optional.of(3).map(b -> a + b)); // Optional[5]
-   ```
-6. ***Currying* (Aplicación Parcial de Funciones):** técnica matemática que transforma una función de varios argumentos `f(a, b)` en una cadena de funciones de un único argumento `a -> (b -> resultado)`, permitiendo fijar parámetros conocidos (como la gravedad de un planeta) y reutilizar la función resultante:
+5. ***Currying* (Aplicación Parcial de Funciones):** técnica matemática que transforma una función de varios argumentos `f(a, b)` en una cadena de funciones de un único argumento `a -> (b -> resultado)`, permitiendo fijar parámetros conocidos (como la gravedad de un planeta) y reutilizar la función resultante:
    ```java
    import java.util.function.Function;
 
@@ -1513,7 +1475,7 @@ Para saber si una interfaz es funcional, cuenta únicamente sus métodos `abstra
 3. Los métodos abstractos cuya firma coincida exactamente con algún método público de **`java.lang.Object`** (como `boolean equals(Object)` o `String toString()`), ya que cualquier clase que implemente la interfaz heredará automáticamente una implementación válida desde `Object`.
 :::
 
-Anotar la interfaz con **`@FunctionalInterface`** indica al compilador que verifique esta regla:
+Anotar la interfaz con **`@FunctionalInterface`** (anotación estándar ya mencionada en la [Unidad 4 (§7.5)](/ProgramacionDAM/ud04/#75-anotaciones-en-java-interface-metadatos-para-el-compilador-y-tiempo-de-ejecución)) indica al compilador que verifique esta regla:
 
 ```java
 @FunctionalInterface
@@ -1536,14 +1498,14 @@ Una **expresión lambda** es una función anónima concisa que implementa el ún
 (lista_de_parámetros) -> cuerpo_de_la_lambda
 ```
 
-Observa cómo nuestro ejemplo anterior de `removeIf` con clases anónimas se reduce a una sola línea cristalina usando expresiones lambda:
+Observa cómo nuestro ejemplo anterior de `imprimirSi` con clases anónimas se reduce a una sola línea cristalina usando expresiones lambda:
 
 ```java
-ArrayList<Integer> lista = new ArrayList<>(List.of(1, 5, 8, 15, 50));
+int[] numeros = {1, 5, 8, 15, 50};
 
-// El compilador infiere que 'i' es Integer y que devuelve el booleano de la expresión:
-lista.removeIf(i -> i % 2 == 0);
-lista.removeIf(i -> i < 10);
+// El compilador infiere que 'n' es Integer y que devuelve el booleano de la expresión:
+imprimirSi(numeros, n -> n % 2 == 0); // Salida: 8 50
+imprimirSi(numeros, n -> n >= 10);    // Salida: 15 50
 ```
 
 #### Reglas Sintácticas de las Expresiones Lambda
@@ -1563,7 +1525,7 @@ lista.removeIf(i -> i < 10);
 
 ### 8.4. El Paquete `java.util.function` y Especializaciones Primitivas
 
-Para que no tengamos que inventar una interfaz funcional nueva cada día, el JDK proporciona en el paquete **`java.util.function`** un catálogo completo de interfaces funcionales genéricas listas para usar:
+Para que no tengamos que inventar una interfaz funcional nueva cada día, el JDK proporciona en el paquete **`java.util.function`** un catálogo completo de interfaces funcionales listas para usar. El tipo que aparece entre ángulos (`<T>`, `<T, R>`) indica simplemente con qué tipo de objeto trabaja la interfaz (en la **Unidad 6** aprenderemos a diseñar nuestras propias clases y métodos genéricos):
 
 | Interfaz Funcional | Método Abstracto | Descriptor de Función | Propósito principal | Especializaciones Primitivas (Evitan *Autoboxing*) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -1606,12 +1568,11 @@ Existen **4 tipos de referencias a métodos y constructores**:
 | **4. A un constructor** | `(args) -> new Clase(args)` | `Clase::new` | `() -> new Pera()` → **`Pera::new`** (`Supplier<Pera>`)<br/>`peso -> new Pera(peso)` → **`Pera::new`** (`Function<Integer, Pera>`) |
 
 #### La Evolución en 5 Etapas para Ordenar Objetos en Java
-Observa cómo ha evolucionado la ordenación de una lista de objetos `Pera` por su peso desde las primeras versiones de Java hasta la elegancia actual con referencias a métodos:
+Observa cómo ha evolucionado la ordenación de un array de objetos `Pera` por su peso desde las primeras versiones de Java hasta la elegancia actual con referencias a métodos:
 
 ```java
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
-import java.util.List;
 import static java.util.Comparator.comparing;
 
 public class EvolucionOrdenacion {
@@ -1626,17 +1587,17 @@ public class EvolucionOrdenacion {
     }
 
     public static void main(String[] args) {
-        List<Pera> inventario = new ArrayList<>(List.of(
+        Pera[] inventario = {
                 new Pera("Verde", 180),
                 new Pera("Amarilla", 120),
                 new Pera("Roja", 150)
-        ));
+        };
 
         // 1. Con instancia de clase dedicada:
-        inventario.sort(new ComparadorPesoPera());
+        Arrays.sort(inventario, new ComparadorPesoPera());
 
         // 2. Con Clase Anónima:
-        inventario.sort(new Comparator<Pera>() {
+        Arrays.sort(inventario, new Comparator<Pera>() {
             @Override
             public int compare(Pera p1, Pera p2) {
                 return p1.peso().compareTo(p2.peso());
@@ -1644,13 +1605,13 @@ public class EvolucionOrdenacion {
         });
 
         // 3. Con Expresión Lambda explícita:
-        inventario.sort((p1, p2) -> p1.peso().compareTo(p2.peso()));
+        Arrays.sort(inventario, (p1, p2) -> p1.peso().compareTo(p2.peso()));
 
         // 4. Con el método factoría estático Comparator.comparing y Lambda:
-        inventario.sort(comparing(p -> p.peso()));
+        Arrays.sort(inventario, comparing(p -> p.peso()));
 
         // 5. Nivel Experto: Con Referencia a Método (máxima legibilidad):
-        inventario.sort(comparing(Pera::peso));
+        Arrays.sort(inventario, comparing(Pera::peso));
     }
 }
 ```
@@ -1663,7 +1624,7 @@ Gracias a los métodos `default` incorporados en las interfaces funcionales de J
    ```java
    // Ordena las peras por peso de MAYOR a MENOR (reversed) y, en caso de empate
    // de peso, desempata alfabéticamente por su color (thenComparing):
-   inventario.sort(
+   Arrays.sort(inventario,
        comparing(Pera::peso)
            .reversed()
            .thenComparing(Pera::color)
@@ -1852,11 +1813,11 @@ En esta unidad hemos completado la transición hacia el diseño de software prof
 5. **Programación Funcional y Lambdas:** Simplificamos el código eliminando la verbosidad de las clases anónimas con interfaces funcionales (`@FunctionalInterface`), expresiones lambda (`->`), referencias a métodos (`::`) y el paquete estándar `java.util.function`.
 
 ### El Salto Hacia la Unidad 6: Genéricos y Colecciones de Datos
-Hasta ahora, cuando necesitábamos gestionar múltiples objetos hemos recurrido a arrays convencionales o a un uso introductorio de `ArrayList<E>`. Sin embargo:
+Hasta ahora, cuando necesitábamos gestionar múltiples objetos hemos recurrido a **arrays convencionales** de tamaño fijo. Sin embargo:
 * ¿Cómo podemos diseñar nuestras propias clases y métodos que funcionen con **cualquier tipo de dato de forma segura en tiempo de compilación** sin recurrir a conversiones forzadas (*casts*)?
-* ¿Qué ocurre si necesitamos estructuras dinámicas que no permitan duplicados (`Set`), que mantengan un orden específico o que permitan búsquedas instantáneas por clave (`Map`)?
+* ¿Qué ocurre si necesitamos estructuras dinámicas que crezcan automáticamente (`ArrayList`), que no permitan duplicados (`Set`) o que permitan búsquedas instantáneas por clave (`Map`)?
 
-En la **Unidad 6: Genéricos y Colecciones de Datos**, conquistaremos el marco de colecciones de Java (*Java Collections Framework - JCF*), los tipos genéricos (`<T>`), los comodines (`? extends`, `? super`) y las estructuras de datos fundamentales para construir aplicaciones escalables y de alto rendimiento.
+En la **Unidad 6: Genéricos y Colecciones de Datos**, conquistaremos el marco de colecciones de Java (*Java Collections Framework - JCF*), los tipos genéricos (`<T>`), los iteradores y las estructuras de datos fundamentales para construir aplicaciones escalables y de alto rendimiento.
 
 ---
 
@@ -1874,7 +1835,7 @@ Esta unidad cubre de forma exhaustiva los **Resultados de Aprendizaje 4 y 7** co
   * *4.h:* Se han creado y utilizado métodos estáticos.
   * *4.i:* Se han definido y utilizado interfaces.
   * *4.j:* Se han creado y utilizado conjuntos y librerías de clases.
-* **RA7: Utiliza las características avanzadas del lenguaje orientado a objetos diseñando y aplicando jerarquías de clases.**
+* **RA7: Desarrolla programas aplicando características avanzadas de los lenguajes orientados a objetos y del entorno de programación.**
   * *7.a:* Se han identificado los conceptos de herencia, superclase y subclase.
   * *7.b:* Se han utilizado modificadores para bloquear y forzar la herencia de clases y métodos.
   * *7.c:* Se ha reconocido la incidencia de los constructores en la herencia.

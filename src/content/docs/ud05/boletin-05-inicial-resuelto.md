@@ -199,8 +199,6 @@ public class Ej02CocheComposicion {
 ### Ejercicio 3: Relación Todo-Parte en la Gestión de `Empresa` y `Empleado`
 
 ```java
-import java.util.ArrayList;
-
 public class Ej03EmpresaEmpleados {
 
     public static class Empleado {
@@ -253,33 +251,49 @@ public class Ej03EmpresaEmpleados {
         private final String cif;
         private String telefono;
         private String direccion;
-        private final ArrayList<Empleado> empleados;
+        private final Empleado[] empleados;
+        private int numEmpleados;
 
-        public Empresa(String nombre, String cif, String telefono, String direccion) {
+        public Empresa(String nombre, String cif, String telefono, String direccion, int capacidadMaxima) {
             this.nombre = nombre;
             this.cif = cif;
             this.telefono = telefono;
             this.direccion = direccion;
-            this.empleados = new ArrayList<>();
+            this.empleados = new Empleado[Math.max(1, capacidadMaxima)];
+            this.numEmpleados = 0;
         }
 
-        public void anadirEmpleado(Empleado e) {
-            if (e != null) this.empleados.add(e);
+        public boolean anadirEmpleado(Empleado e) {
+            if (e == null || this.numEmpleados >= this.empleados.length) {
+                return false;
+            }
+            this.empleados[this.numEmpleados++] = e;
+            return true;
         }
 
-        public boolean eliminarEmpleado(Empleado e) {
-            return this.empleados.remove(e);
+        public boolean eliminarEmpleadoPorDni(String dni) {
+            for (int i = 0; i < this.numEmpleados; i++) {
+                if (this.empleados[i].getDni().equalsIgnoreCase(dni)) {
+                    for (int j = i; j < this.numEmpleados - 1; j++) {
+                        this.empleados[j] = this.empleados[j + 1];
+                    }
+                    this.empleados[--this.numEmpleados] = null;
+                    return true;
+                }
+            }
+            return false;
         }
 
         public void mostrarEmpleados() {
             System.out.println("=== Plantilla de " + this.nombre + " (" + this.cif + ") ===");
-            for (Empleado e : this.empleados) {
-                e.imprimir();
+            for (int i = 0; i < this.numEmpleados; i++) {
+                this.empleados[i].imprimir();
             }
         }
 
         public void mostrarResumenSalarial() {
-            for (Empleado e : this.empleados) {
+            for (int i = 0; i < this.numEmpleados; i++) {
+                Empleado e = this.empleados[i];
                 System.out.printf(" - DNI: %s -> Bruto: %.2f € | Neto: %.2f €%n",
                         e.getDni(), e.getSueldoBrutoMensual(), e.calcularSueldoNetoMensual());
             }
@@ -287,23 +301,23 @@ public class Ej03EmpresaEmpleados {
 
         public double calcularTotalSueldosBrutos() {
             double total = 0.0;
-            for (Empleado e : this.empleados) {
-                total += e.getSueldoBrutoMensual();
+            for (int i = 0; i < this.numEmpleados; i++) {
+                total += this.empleados[i].getSueldoBrutoMensual();
             }
             return total;
         }
 
         public double calcularTotalSueldosNetos() {
             double total = 0.0;
-            for (Empleado e : this.empleados) {
-                total += e.calcularSueldoNetoMensual();
+            for (int i = 0; i < this.numEmpleados; i++) {
+                total += this.empleados[i].calcularSueldoNetoMensual();
             }
             return total;
         }
     }
 
     public static void main(String[] args) {
-        Empresa emp = new Empresa("TechLevante S.L.", "B46123456", "963001122", "Av. del Puerto 40");
+        Empresa emp = new Empresa("TechLevante S.L.", "B46123456", "963001122", "Av. del Puerto 40", 10);
         emp.anadirEmpleado(new Empleado("Elena Gómez", "12345678Z", 950.0));   // 11.400€/año -> 20%
         emp.anadirEmpleado(new Empleado("Marcos Sanz", "87654321X", 1600.0));  // 19.200€/año -> 30%
         emp.anadirEmpleado(new Empleado("Lucía Orts", "11223344B", 2800.0));   // 33.600€/año -> 40%
@@ -655,11 +669,9 @@ public class Ej07Figura2DAbstracta {
 
 ---
 
-### Ejercicio 8: Interfaz `iFigura2D` y Escalado en `ArrayList`
+### Ejercicio 8: Interfaz `iFigura2D` y Escalado Polimórfico
 
 ```java
-import java.util.ArrayList;
-
 public class Ej08ProgramaFiguras {
 
     public interface iFigura2D {
@@ -727,11 +739,12 @@ public class Ej08ProgramaFiguras {
     }
 
     public static void main(String[] args) {
-        ArrayList<iFigura2D> figuras = new ArrayList<>();
-        figuras.add(new Cuadrado(4.0));
-        figuras.add(new Rectangulo(5.0, 3.0));
-        figuras.add(new Triangulo(3.0, 4.0));
-        figuras.add(new Circulo(2.0));
+        iFigura2D[] figuras = {
+            new Cuadrado(4.0),
+            new Rectangulo(5.0, 3.0),
+            new Triangulo(3.0, 4.0),
+            new Circulo(2.0)
+        };
 
         System.out.println("--- 1. FIGURAS ORIGINALES ---");
         for (iFigura2D f : figuras) f.imprimir();
@@ -797,70 +810,63 @@ public class Cuento {
 
 ---
 
-### Ejercicio 10: Gestión Dinámica de `ArrayList<Producto>` con `Iterator`
+### Ejercicio 10: Ordenación Natural de Productos con `Comparable<Producto>` y `Arrays.sort`
 
 ```java
-import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.Arrays;
 
-public class Ej10ArrayListProductos {
+public class Ej10ProductosComparable {
 
-    public static class Producto {
-        private String nombre;
-        private int cantidad;
+    public static class Producto implements Comparable<Producto> {
+        private final String nombre;
+        private double precio;
+        private int stock;
 
-        public Producto(String nombre, int cantidad) {
+        public Producto(String nombre, double precio, int stock) {
             this.nombre = nombre;
-            this.cantidad = cantidad;
+            this.precio = Math.max(0.0, precio);
+            this.stock = Math.max(0, stock);
         }
 
         public String getNombre() { return this.nombre; }
-        public int getCantidad() { return this.cantidad; }
+        public double getPrecio() { return this.precio; }
+        public int getStock() { return this.stock; }
+
+        @Override
+        public int compareTo(Producto otro) {
+            int cmpPrecio = Double.compare(this.precio, otro.precio);
+            if (cmpPrecio != 0) {
+                return cmpPrecio;
+            }
+            return this.nombre.compareToIgnoreCase(otro.nombre);
+        }
 
         @Override
         public String toString() {
-            return String.format("%s (%d uds)", this.nombre, this.cantidad);
-        }
-    }
-
-    private static void mostrarConIterator(ArrayList<Producto> lista, String titulo) {
-        System.out.println("=== " + titulo + " ===");
-        Iterator<Producto> it = lista.iterator();
-        while (it.hasNext()) {
-            System.out.println(" -> " + it.next());
+            return String.format("%s (%.2f € | %d uds)", this.nombre, this.precio, this.stock);
         }
     }
 
     public static void main(String[] args) {
-        // 1, 2 y 3. Crear 5 instancias y añadirlas al ArrayList
-        ArrayList<Producto> inventario = new ArrayList<>();
-        inventario.add(new Producto("Teclado Mecánico", 15));
-        inventario.add(new Producto("Ratón Óptico", 30));
-        inventario.add(new Producto("Monitor 27 pulgadas", 8));
-        inventario.add(new Producto("Auriculares USB", 20));
-        inventario.add(new Producto("Alfombrilla XL", 50));
+        Producto[] catalogo = {
+            new Producto("Teclado Mecánico", 65.00, 15),
+            new Producto("Ratón Óptico", 25.00, 30),
+            new Producto("Monitor 27\"", 210.00, 8),
+            new Producto("Alfombrilla XL", 25.00, 50),
+            new Producto("Auriculares USB", 49.90, 20)
+        };
 
-        // 4. Visualizar con Iterator
-        mostrarConIterator(inventario, "Lista inicial (5 productos)");
-
-        // 5. Eliminar 2 elementos (el primero por índice y "Monitor 27 pulgadas" con Iterator)
-        inventario.remove(0);
-        Iterator<Producto> it = inventario.iterator();
-        while (it.hasNext()) {
-            if (it.next().getNombre().startsWith("Monitor")) {
-                it.remove();
-            }
+        System.out.println("=== Catálogo original ===");
+        for (Producto p : catalogo) {
+            System.out.println(" -> " + p);
         }
 
-        // 6. Insertar un nuevo producto en mitad de la lista
-        inventario.add(inventario.size() / 2, new Producto("Webcam FullHD", 12));
+        Arrays.sort(catalogo);
 
-        // 7. Visualizar de nuevo con Iterator
-        mostrarConIterator(inventario, "Tras borrar 2 e insertar en medio");
-
-        // 8. Eliminar todos los valores
-        inventario.clear();
-        System.out.println("¿Lista vacía tras clear()? " + inventario.isEmpty());
+        System.out.println("\n=== Catálogo ordenado (precio ASC, desempate nombre) ===");
+        for (Producto p : catalogo) {
+            System.out.println(" -> " + p);
+        }
     }
 }
 ```
@@ -911,9 +917,7 @@ public class Ej11InterfacesFuncionales {
 ### Ejercicio 12: Transformación de Lambdas a Referencias a Métodos y Constructores (`::`)
 
 ```java
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
@@ -944,14 +948,13 @@ public class Ej12ReferenciasMetodos {
         System.out.println("1. String a Integer: " + (strToInt.apply("2025") + 1));
 
         // 2. Referencia a método de instancia de un tipo arbitrario (Clase::metodoInstancia)
-        BiPredicate<List<String>, String> contiene = List::contains;
-        List<String> lenguajes = List.of("Java", "Kotlin", "Rust");
-        System.out.println("2. ¿Contiene 'Java'? " + contiene.test(lenguajes, "Java"));
+        BiPredicate<String, String> contiene = String::contains;
+        System.out.println("2. ¿'Programación Java' contiene 'Java'? " + contiene.test("Programación Java", "Java"));
 
-        // 3. Ordenación con referencia a método String::compareToIgnoreCase
-        List<String> letras = new ArrayList<>(Arrays.asList("b", "A", "d", "C"));
-        letras.sort(String::compareToIgnoreCase);
-        System.out.println("3. Ordenadas sin importar mayúsculas: " + letras);
+        // 3. Ordenación de un array con referencia a método String::compareToIgnoreCase
+        String[] letras = {"b", "A", "d", "C"};
+        Arrays.sort(letras, String::compareToIgnoreCase);
+        System.out.println("3. Ordenadas sin importar mayúsculas: " + Arrays.toString(letras));
 
         // 4. Referencias a constructores (Fruta::new) con 0, 1 y 2 parámetros
         Supplier<Fruta> ctorVacio = Fruta::new;

@@ -309,18 +309,21 @@ public class ContadorGlobal {
 ```
 
 ```java
-// 2. Singleton con Inicialización Temprana (Eager Initialization)
-import java.util.HashMap;
-import java.util.Map;
-
+// 2. Singleton con Inicialización Temprana (Eager Initialization) usando arrays paralelos
 public class GestorConfiguracion {
+    private static final int MAX_PROPIEDADES = 20;
     private static final GestorConfiguracion INSTANCIA = new GestorConfiguracion();
-    private final Map<String, String> propiedades;
+
+    private final String[] claves;
+    private final String[] valores;
+    private int totalPropiedades;
 
     private GestorConfiguracion() {
-        this.propiedades = new HashMap<>();
-        this.propiedades.put("app.nombre", "SistemaDAM");
-        this.propiedades.put("app.version", "2.5.0");
+        this.claves = new String[MAX_PROPIEDADES];
+        this.valores = new String[MAX_PROPIEDADES];
+        this.totalPropiedades = 0;
+        setPropiedad("app.nombre", "SistemaDAM");
+        setPropiedad("app.version", "2.5.0");
     }
 
     public static GestorConfiguracion getInstance() {
@@ -328,11 +331,46 @@ public class GestorConfiguracion {
     }
 
     public void setPropiedad(String clave, String valor) {
-        this.propiedades.put(clave, valor);
+        if (clave == null || clave.isBlank()) {
+            throw new IllegalArgumentException("La clave no puede ser nula ni vacía.");
+        }
+        // Si la clave ya existe, actualizamos su valor
+        for (int i = 0; i < this.totalPropiedades; i++) {
+            if (this.claves[i].equals(clave)) {
+                this.valores[i] = valor;
+                return;
+            }
+        }
+        // Si es nueva y hay espacio, la añadimos al final
+        if (this.totalPropiedades >= MAX_PROPIEDADES) {
+            throw new IllegalStateException("Capacidad máxima de propiedades alcanzada.");
+        }
+        this.claves[this.totalPropiedades] = clave;
+        this.valores[this.totalPropiedades] = valor;
+        this.totalPropiedades++;
     }
 
     public String getPropiedad(String clave, String valorPorDefecto) {
-        return this.propiedades.getOrDefault(clave, valorPorDefecto);
+        for (int i = 0; i < this.totalPropiedades; i++) {
+            if (this.claves[i].equals(clave)) {
+                return this.valores[i];
+            }
+        }
+        return valorPorDefecto;
+    }
+
+    public static void main(String[] args) {
+        GestorConfiguracion cfg1 = GestorConfiguracion.getInstance();
+        GestorConfiguracion cfg2 = GestorConfiguracion.getInstance();
+
+        cfg1.setPropiedad("app.idioma", "es");
+        cfg2.setPropiedad("app.version", "2.6.0");
+
+        System.out.println("Nombre:  " + cfg2.getPropiedad("app.nombre", "Desconocido"));
+        System.out.println("Versión: " + cfg1.getPropiedad("app.version", "0.0.0"));
+        System.out.println("Idioma:  " + cfg2.getPropiedad("app.idioma", "en"));
+        System.out.println("Tema:    " + cfg1.getPropiedad("app.tema", "claro"));
+        System.out.println("¿Misma instancia (cfg1 == cfg2)?: " + (cfg1 == cfg2));
     }
 }
 ```
@@ -737,9 +775,7 @@ Las estructuras basadas en tablas hash (`HashSet`, `HashMap`) organizan sus elem
 
 **2. Implementación completa de `Punto2D` con `suma()`, `toString()`, `equals()` y `hashCode()`:**
 ```java
-import java.util.HashSet;
 import java.util.Objects;
-import java.util.Set;
 
 public class Punto2D {
     private double x;
@@ -788,9 +824,13 @@ public class Punto2D {
 
         System.out.println(p1 + " + " + p2 + " = " + p3); // (3.0, 2.0) + (1.0, -1.0) = (4.0, 1.0)
 
-        Set<Punto2D> conjunto = new HashSet<>();
-        conjunto.add(new Punto2D(3.0, 2.0));
-        System.out.println("¿Conjunto contiene (3.0, 2.0)?: " + conjunto.contains(p1)); // true gracias a hashCode()
+        // Verificación del contrato equals() / hashCode() con dos instancias distintas:
+        Punto2D p1Copia = new Punto2D(3.0, 2.0);
+        System.out.println("¿p1 == p1Copia? (identidad):       " + (p1 == p1Copia));                  // false
+        System.out.println("¿p1.equals(p1Copia)? (contenido):  " + p1.equals(p1Copia));               // true
+        System.out.println("hashCode de p1:                    " + p1.hashCode());
+        System.out.println("hashCode de p1Copia:               " + p1Copia.hashCode());
+        System.out.println("¿Mismo cajón hashCode?             " + (p1.hashCode() == p1Copia.hashCode())); // true
     }
 }
 ```

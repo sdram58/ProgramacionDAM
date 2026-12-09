@@ -353,8 +353,8 @@ public class Ej03TestSeleccion {
             System.out.println(this.nombre + " -> Realiza jugarPartido() [Entrenador]");
         }
 
-        public void planificaEntrenamiento() {
-            System.out.println(this.nombre + " (" + this.federacion + ") -> Realiza planificaEntrenamiento() [Entrenador]");
+        public void planificarEntrenamiento() {
+            System.out.println(this.nombre + " (" + this.federacion + ") -> Realiza planificarEntrenamiento() [Entrenador]");
         }
     }
 
@@ -382,7 +382,7 @@ public class Ej03TestSeleccion {
             if (s instanceof Futbolista f) {
                 f.entrevista();
             } else if (s instanceof Entrenador e) {
-                e.planificaEntrenamiento();
+                e.planificarEntrenamiento();
             }
         }
     }
@@ -396,16 +396,16 @@ public class Ej03TestSeleccion {
 ```java
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
+import java.util.Arrays;
 
 public class Ej04PersonaImprimible {
 
     public interface Imprimible {
-        ArrayList<String> contenidoArrayList();
+        String[] contenidoCampos();
 
         // Método default que formatea automáticamente cualquier Imprimible
         default String contenidoString() {
-            return "{" + String.join(", ", contenidoArrayList()) + "}";
+            return "{" + String.join(", ", contenidoCampos()) + "}";
         }
     }
 
@@ -419,12 +419,12 @@ public class Ej04PersonaImprimible {
         }
 
         @Override
-        public ArrayList<String> contenidoArrayList() {
-            ArrayList<String> lista = new ArrayList<>();
+        public String[] contenidoCampos() {
             DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-            lista.add("nombre=" + this.nombre);
-            lista.add("nace=" + this.nace.format(fmt));
-            return lista;
+            return new String[] {
+                "nombre=" + this.nombre,
+                "nace=" + this.nace.format(fmt)
+            };
         }
     }
 
@@ -439,11 +439,12 @@ public class Ej04PersonaImprimible {
         }
 
         @Override
-        public ArrayList<String> contenidoArrayList() {
-            ArrayList<String> lista = super.contenidoArrayList();
-            lista.add("grupo=" + this.grupo);
-            lista.add("notaMedia=" + this.notaMedia);
-            return lista;
+        public String[] contenidoCampos() {
+            String[] base = super.contenidoCampos();
+            String[] ampliado = Arrays.copyOf(base, base.length + 2);
+            ampliado[base.length]     = "grupo=" + this.grupo;
+            ampliado[base.length + 1] = "notaMedia=" + this.notaMedia;
+            return ampliado;
         }
     }
 
@@ -458,11 +459,12 @@ public class Ej04PersonaImprimible {
         }
 
         @Override
-        public ArrayList<String> contenidoArrayList() {
-            ArrayList<String> lista = super.contenidoArrayList();
-            lista.add("especialidad=" + this.especialidad);
-            lista.add("salario=" + this.salario);
-            return lista;
+        public String[] contenidoCampos() {
+            String[] base = super.contenidoCampos();
+            String[] ampliado = Arrays.copyOf(base, base.length + 2);
+            ampliado[base.length]     = "especialidad=" + this.especialidad;
+            ampliado[base.length + 1] = "salario=" + this.salario;
+            return ampliado;
         }
     }
 
@@ -496,20 +498,22 @@ public class Ej05Intervalos {
         private int menor;
         private int mayor;
 
-        // Constructor por defecto apoyado en this(...) y métodos estáticos
+        // Constructor por defecto apoyado en this(...) y un único instante LocalDateTime
         public Intervalo() {
-            this(generarD1(), generarD2());
+            this(LocalDateTime.now());
         }
 
-        private static int generarD1() {
-            LocalDateTime ahora = LocalDateTime.now();
+        private Intervalo(LocalDateTime ahora) {
+            this(calcularD1(ahora), calcularD2(ahora));
+        }
+
+        private static int calcularD1(LocalDateTime ahora) {
             return ahora.getHour() + ahora.getSecond() * 10;
         }
 
-        private static int generarD2() {
-            LocalDateTime ahora = LocalDateTime.now();
-            int d1 = generarD1();
-            int d2 = ahora.getMonthValue() * ahora.getMinute();
+        private static int calcularD2(LocalDateTime ahora) {
+            int d1 = calcularD1(ahora);
+            int d2 = ahora.getMonthValue() * ahora.getMinute() + 1;
             return (d1 == d2) ? d2 + 5 : d2;
         }
 
@@ -702,75 +706,70 @@ public abstract class Punto2D {
 
 ---
 
-### Ejercicio 7: Las 5 Evoluciones de `java.io.FileFilter` (De Clase Externa a Lambda)
+### Ejercicio 7: Las 5 Evoluciones de una Interfaz Funcional (`FiltroNombre`, de Clase Externa a Lambda)
 
 ```java
-import java.io.File;
-import java.io.FileFilter;
+public class Ej07EvolucionFiltroNombre {
 
-// Enfoque A/B: Clase independiente en el mismo fichero
-class FiltroPorExtension implements FileFilter {
-    private final String extension;
-
-    public FiltroPorExtension(String extension) {
-        this.extension = extension;
-    }
-
-    @Override
-    public boolean accept(File f) {
-        return f.getName().endsWith(this.extension);
-    }
-}
-
-public class Ej07EvolucionFileFilter {
-
-    // Enfoque C1: Clase interna / anidada dentro de la clase principal
-    private static class FiltroInterno implements FileFilter {
-        private final String ext;
-        public FiltroInterno(String ext) { this.ext = ext; }
-
+    // Enfoque B: Clase estática anidada dentro de la clase principal
+    private static class FiltroAnidadoEstatico implements FiltroNombre {
         @Override
-        public boolean accept(File f) {
-            return f.getName().endsWith(this.ext);
+        public boolean aceptar(String nombre) {
+            return nombre.endsWith(".md") || nombre.endsWith(".java");
         }
+    }
+
+    private static void mostrarFiltrados(String titulo, String[] nombres, FiltroNombre filtro) {
+        System.out.print(titulo + ": ");
+        for (String nombre : nombres) {
+            if (filtro.aceptar(nombre)) {
+                System.out.print(nombre + " ");
+            }
+        }
+        System.out.println();
     }
 
     public static void main(String[] args) {
-        File carpetaActual = new File(".");
-        String extBuscada = ".json";
+        String[] archivos = {"README.md", "Main.java", "datos.csv", "Apuntes.md", "Test.java", "config.json"};
 
-        // 1. Usando la clase independiente FiltroPorExtension
-        File[] res1 = carpetaActual.listFiles(new FiltroPorExtension(extBuscada));
+        // 1. Enfoque A: Clase externa
+        mostrarFiltrados("A (Externa)", archivos, new FiltroClaseExterna());
 
-        // 2. Usando la clase anidada FiltroInterno
-        File[] res2 = carpetaActual.listFiles(new FiltroInterno(extBuscada));
+        // 2. Enfoque B: Clase estática anidada
+        mostrarFiltrados("B (Estática)", archivos, new FiltroAnidadoEstatico());
 
-        // 3. Usando una clase interna local dentro de main
-        class FiltroLocal implements FileFilter {
+        // 3. Enfoque C: Clase interna local dentro de main
+        class FiltroLocal implements FiltroNombre {
             @Override
-            public boolean accept(File f) {
-                return f.getName().endsWith(extBuscada);
+            public boolean aceptar(String nombre) {
+                return nombre.endsWith(".md") || nombre.endsWith(".java");
             }
         }
-        File[] res3 = carpetaActual.listFiles(new FiltroLocal());
+        mostrarFiltrados("C (Local)", archivos, new FiltroLocal());
 
-        // 4. Usando una Clase Anónima
-        File[] res4 = carpetaActual.listFiles(new FileFilter() {
+        // 4. Enfoque D: Clase anónima
+        mostrarFiltrados("D (Anónima)", archivos, new FiltroNombre() {
             @Override
-            public boolean accept(File f) {
-                return f.getName().endsWith(extBuscada);
+            public boolean aceptar(String nombre) {
+                return nombre.endsWith(".md") || nombre.endsWith(".java");
             }
         });
 
-        // 5. Usando una Expresión Lambda (Java 8 -> Java 25 LTS)
-        File[] res5 = carpetaActual.listFiles(f -> f.getName().endsWith(extBuscada));
+        // 5. Enfoque E: Expresión Lambda
+        mostrarFiltrados("E (Lambda)", archivos, n -> n.endsWith(".md") || n.endsWith(".java"));
+    }
+}
 
-        System.out.println("Archivos encontrados con expresión lambda (" + extBuscada + "):");
-        if (res5 != null) {
-            for (File archivo : res5) {
-                System.out.println(" - " + archivo.getName());
-            }
-        }
+@FunctionalInterface
+interface FiltroNombre {
+    boolean aceptar(String nombre);
+}
+
+// Enfoque A: Clase independiente de nivel superior
+class FiltroClaseExterna implements FiltroNombre {
+    @Override
+    public boolean aceptar(String nombre) {
+        return nombre.endsWith(".md") || nombre.endsWith(".java");
     }
 }
 ```
@@ -780,8 +779,6 @@ public class Ej07EvolucionFileFilter {
 ### Ejercicio 8: Sistema Bancario Abstracto (`CuentaBancaria`, `CuentaCorriente` y `CuentaAhorro`)
 
 ```java
-import java.util.ArrayList;
-
 public class Ej08BancoAbstracto {
 
     public static abstract class CuentaBancaria {
@@ -860,14 +857,10 @@ public class Ej08BancoAbstracto {
     }
 
     public static void main(String[] args) {
-        ArrayList<CuentaBancaria> cuentas = new ArrayList<>();
         CuentaCorriente cc = new CuentaCorriente("ES11-0001", 2_000.0);
         CuentaAhorro caBaja = new CuentaAhorro("ES22-0002", 1_500.0); // < 3000 -> mitad interés
         CuentaAhorro caAlta = new CuentaAhorro("ES33-0003", 5_000.0); // >= 3000 -> doble interés
-
-        cuentas.add(cc);
-        cuentas.add(caBaja);
-        cuentas.add(caAlta);
+        CuentaBancaria[] cuentas = { cc, caBaja, caAlta };
 
         cc.traspasar(caBaja, 500.0);
 
@@ -887,8 +880,6 @@ public class Ej08BancoAbstracto {
 ### Ejercicio 9: Sistema Solar Jerárquico (`Astro`, `Planeta` y `Satelite`)
 
 ```java
-import java.util.ArrayList;
-
 public class Ej09SistemaSolar {
 
     public static abstract class Astro {
@@ -914,39 +905,48 @@ public class Ej09SistemaSolar {
     }
 
     public static class Planeta extends Astro {
-        private final ArrayList<Satelite> satelites;
+        private final boolean orbitaAlSol;
+        private final Satelite[] satelites;
+        private int numSatelites;
 
         public Planeta(String nombre, double masa, double diametroMedio,
-                       double periodoRotacion, double periodoTraslacion, double distanciaAlSol) {
+                       double periodoRotacion, double periodoTraslacion,
+                       double distanciaAlSol, boolean orbitaAlSol, int maxSatelites) {
             super(nombre, masa, diametroMedio, periodoRotacion, periodoTraslacion, distanciaAlSol);
-            this.satelites = new ArrayList<>();
+            this.orbitaAlSol = orbitaAlSol;
+            this.satelites = new Satelite[Math.max(1, maxSatelites)];
+            this.numSatelites = 0;
         }
 
-        public void anadirSatelite(Satelite s) {
-            if (s != null) this.satelites.add(s);
+        public boolean anadirSatelite(Satelite s) {
+            if (s == null || this.numSatelites >= this.satelites.length) {
+                return false;
+            }
+            this.satelites[this.numSatelites++] = s;
+            return true;
         }
 
         @Override
         public void muestra() {
-            System.out.printf("🌍 PLANETA: %s | Masa: %.2e kg | Diámetro: %.0f km | Dist. al Sol: %.1f Mkm%n",
-                    this.nombre, this.masa, this.diametroMedio, this.distanciaMedia);
-            if (!this.satelites.isEmpty()) {
+            System.out.printf("🌍 PLANETA: %s | Masa: %.2e kg | Diámetro: %.0f km | Dist. al Sol: %.1f Mkm | Órbita solar: %b%n",
+                    this.nombre, this.masa, this.diametroMedio, this.distanciaMedia, this.orbitaAlSol);
+            if (this.numSatelites > 0) {
                 System.out.println("   Satélites que lo orbitan:");
-                for (Satelite s : this.satelites) {
-                    System.out.println("     - " + s.getNombre());
+                for (int i = 0; i < this.numSatelites; i++) {
+                    System.out.println("     - " + this.satelites[i].getNombre());
                 }
             }
         }
     }
 
     public static class Satelite extends Astro {
-        private final Planeta planeta;
+        private final Planeta planetaQueOrbita;
 
         public Satelite(String nombre, double masa, double diametroMedio,
                         double periodoRotacion, double periodoTraslacion,
                         double distanciaAlPlaneta, Planeta planeta) {
             super(nombre, masa, diametroMedio, periodoRotacion, periodoTraslacion, distanciaAlPlaneta);
-            this.planeta = planeta;
+            this.planetaQueOrbita = planeta;
             if (planeta != null) {
                 planeta.anadirSatelite(this);
             }
@@ -955,22 +955,19 @@ public class Ej09SistemaSolar {
         @Override
         public void muestra() {
             System.out.printf("🌙 SATÉLITE: %s (orbita a %s) | Diámetro: %.0f km | Dist. planetaria: %.0f km%n",
-                    this.nombre, this.planeta.getNombre(), this.diametroMedio, this.distanciaMedia);
+                    this.nombre, this.planetaQueOrbita.getNombre(), this.diametroMedio, this.distanciaMedia);
         }
     }
 
     public static void main(String[] args) {
-        Planeta tierra = new Planeta("Tierra", 5.97e24, 12742, 24.0, 365.25, 149.6);
+        Planeta tierra = new Planeta("Tierra", 5.97e24, 12742, 24.0, 365.25, 149.6, true, 5);
         Satelite luna = new Satelite("Luna", 7.34e22, 3474, 655.7, 655.7, 384400, tierra);
 
-        Planeta jupiter = new Planeta("Júpiter", 1.89e27, 139820, 9.9, 4332.6, 778.5);
+        Planeta jupiter = new Planeta("Júpiter", 1.89e27, 139820, 9.9, 4332.6, 778.5, true, 10);
+        Satelite io = new Satelite("Ío", 8.93e22, 3643, 42.5, 42.5, 421700, jupiter);
         Satelite europa = new Satelite("Europa", 4.80e22, 3121, 85.2, 85.2, 670900, jupiter);
 
-        ArrayList<Astro> catalogo = new ArrayList<>();
-        catalogo.add(tierra);
-        catalogo.add(luna);
-        catalogo.add(jupiter);
-        catalogo.add(europa);
+        Astro[] catalogo = { tierra, luna, jupiter, io, europa };
 
         for (Astro a : catalogo) {
             a.muestra();
@@ -984,8 +981,6 @@ public class Ej09SistemaSolar {
 ### Ejercicio 10: Flota Multimodal de Transporte con Validación Regex de Matrículas
 
 ```java
-import java.util.ArrayList;
-
 public class Ej10FlotaMultimodal {
 
     public static abstract class Vehiculo {
@@ -1143,16 +1138,17 @@ public class Ej10FlotaMultimodal {
     }
 
     public static void main(String[] args) {
-        ArrayList<Vehiculo> flota = new ArrayList<>();
-        flota.add(new Terrestre("1234BCD", "Remolque Industrial", 6));
-        flota.add(new Coche("5678FGH", "Seat León", true));
-        flota.add(new Moto("9012JKL", "Yamaha MT-07", "Azul"));
-        flota.add(new Acuatico("NAUTILUS", "Balsa Salvavidas", 4.5));
-        flota.add(new Barco("POSEIDON", "Ferry Balearia", 120.0, true));
-        flota.add(new Submarino("PERAL", "S-81 Isaac Peral", 80.8, 460.0));
-        flota.add(new Aereo("ECAA000111", "Globo Aerostático", 8));
-        flota.add(new Avion("IBEX123456", "Airbus A350", 348, 16.5));
-        flota.add(new Helicoptero("HELI654321", "Airbus H135", 7, 2));
+        Vehiculo[] flota = {
+            new Terrestre("1234BCD", "Remolque Industrial", 6),
+            new Coche("5678FGH", "Seat León", true),
+            new Moto("9012JKL", "Yamaha MT-07", "Azul"),
+            new Acuatico("NAUTILUS", "Balsa Salvavidas", 4.5),
+            new Barco("POSEIDON", "Ferry Balearia", 120.0, true),
+            new Submarino("PERAL", "S-81 Isaac Peral", 80.8, 460.0),
+            new Aereo("ECAA000111", "Globo Aerostático", 8),
+            new Avion("IBEX123456", "Airbus A350", 348, 16.5),
+            new Helicoptero("HELI654321", "Airbus H135", 7, 2)
+        };
 
         for (Vehiculo v : flota) {
             v.imprimir();
@@ -1237,9 +1233,7 @@ public class Ej11LaGranja {
 ### Ejercicio 12: Funciones de Orden Superior y Composición de Expresiones Lambda
 
 ```java
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -1249,45 +1243,51 @@ public class Ej12ComposicionLambdas {
 
     public record Articulo(String nombre, String categoria, double precio, int stock) {}
 
-    public static <T> List<T> filtrar(List<T> lista, Predicate<T> predicado) {
-        List<T> resultado = new ArrayList<>();
-        for (T elem : lista) {
-            if (predicado.test(elem)) resultado.add(elem);
+    public static Articulo[] filtrar(Articulo[] catalogo, Predicate<Articulo> predicado) {
+        Articulo[] temporal = new Articulo[catalogo.length];
+        int n = 0;
+        for (Articulo elem : catalogo) {
+            if (predicado.test(elem)) {
+                temporal[n++] = elem;
+            }
+        }
+        return Arrays.copyOf(temporal, n);
+    }
+
+    public static String[] transformar(Articulo[] catalogo, Function<Articulo, String> funcion) {
+        String[] resultado = new String[catalogo.length];
+        for (int i = 0; i < catalogo.length; i++) {
+            resultado[i] = funcion.apply(catalogo[i]);
         }
         return resultado;
     }
 
-    public static <T, R> List<R> transformar(List<T> lista, Function<T, R> funcion) {
-        List<R> resultado = new ArrayList<>();
-        for (T elem : lista) {
-            resultado.add(funcion.apply(elem));
-        }
-        return resultado;
-    }
-
-    public static <T> void consumir(List<T> lista, Consumer<T> consumidor) {
-        for (T elem : lista) {
+    public static void consumir(Articulo[] catalogo, Consumer<Articulo> consumidor) {
+        for (Articulo elem : catalogo) {
             consumidor.accept(elem);
         }
     }
 
     public static void main(String[] args) {
-        List<Articulo> catalogo = new ArrayList<>(List.of(
+        Articulo[] catalogo = {
             new Articulo("Portátil Pro", "Informática", 1200.0, 5),
             new Articulo("Ratón USB", "Informática", 19.90, 40),
             new Articulo("Monitor 4K", "Informática", 350.0, 0),
             new Articulo("Tarjeta Gráfica", "Informática", 480.0, 3),
             new Articulo("Silla Ergonómica", "Mobiliario", 210.0, 7)
-        ));
+        };
 
         // 1. Composición de Predicados con .and()
         Predicate<Articulo> esInformatica = a -> "Informática".equalsIgnoreCase(a.categoria());
         Predicate<Articulo> masDe100Euros = a -> a.precio() > 100.0;
         Predicate<Articulo> conStock      = a -> a.stock() > 0;
 
-        List<Articulo> seleccionados = filtrar(catalogo, esInformatica.and(masDe100Euros).and(conStock));
+        Articulo[] seleccionados = filtrar(catalogo, esInformatica.and(masDe100Euros).and(conStock));
         System.out.println("1. Artículos de Informática > 100€ con stock:");
         consumir(seleccionados, a -> System.out.println("   -> " + a));
+
+        String[] etiquetas = transformar(seleccionados, a -> a.nombre() + " (" + a.precio() + " €)");
+        System.out.println("   Etiquetas: " + Arrays.toString(etiquetas));
 
         // 2. Composición de Funciones: andThen vs compose
         Function<Double, Double> descontar10Euros = p -> p - 10.0;
@@ -1299,7 +1299,7 @@ public class Ej12ComposicionLambdas {
         System.out.printf("   descontar10.compose(IVA): %.2f €%n", descontar10Euros.compose(aplicarIVA21).apply(base));
 
         // 3. Ordenación multicriterio con Comparator.comparing + thenComparing + reversed
-        catalogo.sort(
+        Arrays.sort(catalogo,
             comparing(Articulo::categoria)
                 .thenComparing(comparing(Articulo::precio).reversed())
         );

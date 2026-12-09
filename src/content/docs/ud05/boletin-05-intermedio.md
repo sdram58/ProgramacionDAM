@@ -47,17 +47,17 @@ En este segundo boletín de la **Unidad 5: Programación orientada a objetos ava
 2. Crea la clase abstracta `MiembroSeleccionFutbol` que implemente `Seleccionable`, con los atributos `protected String nombre` y `protected int edad`, constructores, getters/setters e implementación común de `concentrarse()` y `viajar()`.
 3. Crea la subclase `Futbolista extends MiembroSeleccionFutbol` añadiendo `int dorsal` y `String demarcacion`. Sobrescribe `entrenar()` y `jugarPartido()`, y añade el método específico `public void entrevista()`.
 4. Crea la subclase `Entrenador extends MiembroSeleccionFutbol` añadiendo `String idFederacion`. Sobrescribe `entrenar()` y `jugarPartido()`, y añade el método específico `public void planificarEntrenamiento()`.
-5. En la clase `TestSeleccion`, define un array o lista de objetos `Seleccionable` con un entrenador y varios futbolistas. Mediante bucles polimórficos haz que todos se concentren, viajen, entrenen y jueguen el partido; finalmente, recorre la colección y utiliza `instanceof` con *Pattern Matching* para que solo los futbolistas concedan una entrevista y solo el entrenador planifique el entrenamiento.
+5. En la clase `TestSeleccion`, define un array de objetos `Seleccionable` con un entrenador y varios futbolistas. Mediante bucles polimórficos haz que todos se concentren, viajen, entrenen y jueguen el partido; finalmente, recorre el array y utiliza `instanceof` con *Pattern Matching* para que solo los futbolistas concedan una entrevista y solo el entrenador planifique el entrenamiento.
 
 ---
 
 ### Ejercicio 4: Implementación Jerárquica de la Interfaz `Imprimible`
 
 1. Define la interfaz `Imprimible` con dos métodos:
-   - `ArrayList<String> contenidoArrayList()`: devuelve una lista de cadenas `"atributo=valor"`.
-   - `String contenidoString()`: devuelve una única cadena con formato `"{atributo1=valor1, atributo2=valor2, ...}"`. Implementa este método como método **`default`** en la propia interfaz apoyándote en `contenidoArrayList()`.
+   - `String[] contenidoCampos()`: devuelve un array de cadenas `"atributo=valor"`.
+   - `String contenidoString()`: devuelve una única cadena con formato `"{atributo1=valor1, atributo2=valor2, ...}"`. Implementa este método como método **`default`** en la propia interfaz apoyándote en `contenidoCampos()`.
 2. Haz que la clase abstracta `Persona` (`nombre`, `fechaNacimiento`) implemente `Imprimible`.
-3. Haz que las subclases `Alumno` (`grupo`, `notaMedia`) y `Profesor` (`especialidad`, `salario`) hereden de `Persona` y sobrescriban únicamente `contenidoArrayList()` reutilizando `super.contenidoArrayList()` para no duplicar código.
+3. Haz que las subclases `Alumno` (`grupo`, `notaMedia`) y `Profesor` (`especialidad`, `salario`) hereden de `Persona` y sobrescriban únicamente `contenidoCampos()` reutilizando `super.contenidoCampos()` y `Arrays.copyOf(...)` para no duplicar código.
 
 ---
 
@@ -68,7 +68,7 @@ En este segundo boletín de la **Unidad 5: Programación orientada a objetos ava
    - En el constructor `public Intervalo(int menor, int mayor)`, si `menor == mayor` lanza una `IllegalArgumentException` (precondición: los extremos deben ser distintos). Si `mayor < menor`, intercámbialos automáticamente para garantizar que `this.menor < this.mayor`.
    - Añade getters y setters manteniendo siempre la invariante `menor < mayor`.
    - Implementa `estaDentro(int x)` devolviendo `true` si `menor <= x && x <= mayor`.
-   - Añade un constructor por defecto `public Intervalo()` que calcule dos valores a partir de `LocalDateTime.now()` (`d1 = hora + segundos * 10` y `d2 = mes * minutos + 1`) y reutilice el constructor parametrizado mediante `this(...)` y métodos auxiliares `private static`.
+   - Añade un constructor por defecto `public Intervalo()` que calcule dos valores a partir de un instante `LocalDateTime.now()` (`d1 = hora + segundos * 10` y `d2 = mes * minutos + 1`; si ambos coincidieran, suma `5` a `d2`) y reutilice el constructor parametrizado mediante `this(...)`.
 3. Crea la subclase `IntervaloAbierto extends Intervalo` que añade los atributos `private boolean abiertoAbajo` y `private boolean abiertoArriba`:
    - Añade un constructor por defecto (abierto por ambos extremos) y un constructor completo apoyándose en `super(...)`.
    - Sobrescribe `estaDentro(int x)` invocando primero a `super.estaDentro(x)` y comprobando adicionalmente que, si es abierto por abajo, `x > getMenor()`, y si es abierto por arriba, `x < getMayor()`.
@@ -86,15 +86,15 @@ En aplicaciones gráficas (como en la librería `java.awt.geom` del JDK) a veces
 
 ---
 
-### Ejercicio 7: Las 5 Evoluciones de `java.io.FileFilter` (De Clase Externa a Lambda)
+### Ejercicio 7: Las 5 Evoluciones de una Interfaz Funcional (`FiltroNombre`, de Clase Externa a Lambda)
 
-La interfaz funcional estándar `java.io.FileFilter` declara el método `boolean accept(File pathname)` y se utiliza en `carpeta.listFiles(filtro)` para obtener únicamente los archivos que cumplan una condición.
-Implementa en un programa demostrativo las **5 formas históricas** de filtrar los archivos terminados en `".md"` o `".java"` del directorio actual:
+Declara una interfaz funcional propia `@FunctionalInterface interface FiltroNombre { boolean aceptar(String nombre); }` y un método auxiliar `static void mostrarFiltrados(String[] nombres, FiltroNombre filtro)` que imprima únicamente las cadenas que cumplan la condición.
+Dado un array de nombres de archivos `{"README.md", "Main.java", "datos.csv", "Apuntes.md", "Test.java", "config.json"}`, implementa en un programa demostrativo las **5 formas históricas** de filtrar los nombres terminados en `".md"` o `".java"`:
 1. **Enfoque A:** Mediante una clase con nombre de nivel superior (`FiltroClaseExterna`).
 2. **Enfoque B:** Mediante una clase estática anidada (`FiltroAnidadoEstatico`).
-3. **Enfoque C:** Mediante una clase interna local declarada dentro del método.
-4. **Enfoque D:** Mediante una **clase anónima** (`new FileFilter() { ... }`).
-5. **Enfoque E:** Mediante una **expresión lambda** directa (`f -> f.getName().endsWith(...)`).
+3. **Enfoque C:** Mediante una clase interna local declarada dentro del método (`FiltroLocal`).
+4. **Enfoque D:** Mediante una **clase anónima** (`new FiltroNombre() { ... }`).
+5. **Enfoque E:** Mediante una **expresión lambda** directa (`n -> n.endsWith(".md") || n.endsWith(".java")`).
 
 ---
 
@@ -107,16 +107,16 @@ Implementa en un programa demostrativo las **5 formas históricas** de filtrar l
 2. Crea las dos subclases concretas:
    - `CuentaCorriente`: al ejecutar `calcularIntereses()`, incrementa su saldo aplicando directamente el `INTERES_ANUAL_BASICO`.
    - `CuentaAhorro`: define la constante `public static final double SALDO_MINIMO = 3000.0`. Si su saldo actual es inferior a `SALDO_MINIMO`, aplica la **mitad** del interés básico (`INTERES_ANUAL_BASICO / 2.0`); si iguala o supera `SALDO_MINIMO`, aplica el **doble** del interés básico (`INTERES_ANUAL_BASICO * 2.0`).
-3. Prueba ambas cuentas en un `ArrayList<CuentaBancaria>`, realiza ingresos, retiradas y traspasos, y aplica el cierre anual de intereses polimórficamente.
+3. Prueba ambas cuentas en un array polimórfico `CuentaBancaria[]`, realiza ingresos, retiradas y traspasos, y aplica el cierre anual de intereses polimórficamente.
 
 ---
 
 ### Ejercicio 9: Sistema Solar Jerárquico (`Astro`, `Planeta` y `Satelite`)
 
 1. Crea la clase abstracta `Astro` con los atributos `protected String nombre`, `protected double masa`, `protected double diametroMedio`, `protected double periodoRotacion`, `protected double periodoTraslacion` y `protected double distanciaMedia`, junto con el método abstracto `public abstract void muestra()`.
-2. Crea la subclase `Planeta extends Astro`, que añade `private double distanciaAlSol`, `private boolean orbitaAlSol` y una lista `private ArrayList<Satelite> satelites`. Incluye un método `anadirSatelite(Satelite s)` y sobrescribe `muestra()` para imprimir los datos del planeta y la lista de sus lunas asociadas.
+2. Crea la subclase `Planeta extends Astro`, que añade `private boolean orbitaAlSol`, un array `private final Satelite[] satelites` (con capacidad máxima) y un contador `private int numSatelites`. Incluye un método `anadirSatelite(Satelite s)` y sobrescribe `muestra()` para imprimir los datos del planeta y la lista de sus lunas asociadas.
 3. Crea la subclase `Satelite extends Astro`, que añade `private Planeta planetaQueOrbita` y sobrescribe `muestra()`.
-4. En el programa principal, registra la Tierra (con la Luna) y Júpiter (con Ío y Europa) en un `ArrayList<Astro>` y muestra toda su información astronómica.
+4. En el programa principal, registra la Tierra (con la Luna) y Júpiter (con Ío y Europa) en un array polimórfico `Astro[]` y muestra toda su información astronómica.
 
 ---
 
@@ -132,7 +132,7 @@ Diseña la jerarquía de clases para una compañía logística de transporte mul
    - De `Terrestre`: `Coche` (`boolean aireAcondicionado`) y `Moto` (`String color`).
    - De `Acuatico`: `Barco` (`boolean tieneMotor`) y `Submarino` (`double profundidadMaxima`).
    - De `Aereo`: `Avion` (`double tiempoMaximoVuelo`) y `Helicoptero` (`int numHelices`).
-4. En el `main`, instancia vehículos de las 9 clases instanciables en un `ArrayList<Vehiculo>` y recórrelos invocando `imprimir()`.
+4. En el `main`, instancia vehículos de las 9 clases instanciables en un array polimórfico `Vehiculo[]` y recórrelos invocando `imprimir()`.
 
 ---
 
@@ -151,11 +151,15 @@ Modela los elementos de una granja eligiendo justificadamente entre **clase conc
 
 ### Ejercicio 12: Funciones de Orden Superior y Composición de Expresiones Lambda
 
-1. Implementa tres métodos genéricos propios que trabajen con las interfaces de `java.util.function`:
-   - `public static <T> List<T> filtrar(List<T> lista, Predicate<T> predicado)`
-   - `public static <T, R> List<R> transformar(List<T> lista, Function<T, R> funcion)`
-   - `public static <T> void consumir(List<T> lista, Consumer<T> consumidor)`
-2. Dado un `record Articulo(String nombre, String categoria, double precio, int stock)`:
+1. Dado un `record Articulo(String nombre, String categoria, double precio, int stock)`, implementa tres métodos de orden superior sobre arrays que trabajen con las interfaces de `java.util.function`:
+   - `public static Articulo[] filtrar(Articulo[] catalogo, Predicate<Articulo> predicado)`
+   - `public static String[] transformar(Articulo[] catalogo, Function<Articulo, String> funcion)`
+   - `public static void consumir(Articulo[] catalogo, Consumer<Articulo> consumidor)`
+2. Con esos métodos y un array `Articulo[] catalogo`:
    - Combina predicados con `.and()`, `.or()` y `.negate()` para filtrar artículos de `"Informática"` que cuesten más de `100 €` y tengan stock disponible.
    - Compón dos funciones `Function<Double, Double>` usando `.andThen()` y `.compose()`: una que aplique un descuento de `10 €` y otra que sume el `21 %` de IVA, comprobando la diferencia entre aplicar primero el descuento o primero el IVA.
-   - Ordena la lista de artículos usando `Comparator.comparing(...)` por categoría ascendente y, en caso de empate, por precio descendente (`.thenComparing(comparing(Articulo::precio).reversed())`).
+   - Ordena el array de artículos con `Arrays.sort(catalogo, ...)` usando `Comparator.comparing(...)` por categoría ascendente y, en caso de empate, por precio descendente (`.thenComparing(comparing(Articulo::precio).reversed())`).
+
+---
+
+> 💡 **Solucionario:** Cuando termines de intentarlos por tu cuenta, puedes consultar las soluciones comentadas en el [Solucionario 5.2: Ejercicios Intermedios Resueltos](/ProgramacionDAM/ud05/boletin-05-intermedio-resuelto/).

@@ -56,7 +56,7 @@ Practica las dos formas de crear tipos inmutables de coordenadas en Java:
 **Enunciado:**  
 Implementa el patrón de diseño Singleton en dos variantes:  
 1. **Inicialización perezosa (*Lazy*):** Crea la clase `ContadorGlobal` con constructor `private`, instancia estática única y métodos `getInstancia()`, `incrementar()` y `getValor()`. Comprueba en `main` que incrementarlo desde dos referencias distintas (`c1` y `c2`) afecta al mismo contador y que `c1 == c2` es `true`.  
-2. **Inicialización temprana (*Eager*):** Crea la clase `GestorConfiguracion` que centralice un mapa de propiedades clave-valor (`setPropiedad`, `getPropiedad`).
+2. **Inicialización temprana (*Eager*):** Crea la clase `GestorConfiguracion` que centralice pares de propiedades clave-valor usando dos arrays paralelos (`String[] claves` y `String[] valores`, más un contador `int totalPropiedades`), con métodos `setPropiedad(String clave, String valor)` y `getPropiedad(String clave, String valorPorDefecto)`.
 
 ---
 
@@ -145,8 +145,8 @@ Crea la clase `Circulo` con atributo `private double radio`, constructor, getter
 
 ### Ejercicio 14: El Contrato `equals()` / `hashCode()`, la Metáfora de los Cajones y `Punto2D`
 **Enunciado:**  
-1. **Razonamiento y demostración práctica:** ¿Por qué siempre que se sobrescribe `equals()` es obligatorio sobrescribir también `hashCode()`? ¿Qué ocurre exactamente con los "cajones" (*buckets*) cuando guardas dos objetos iguales según `equals()` en un `HashSet` si olvidaste sobrescribir `hashCode()`? Demuéstralo con código.  
-2. **Aplicación en `Punto2D`:** Añade a la clase `Punto2D(x, y)` el método `public Punto2D suma(Punto2D otro)`, sobrescribe `toString()` para que devuelva `"(x, y)"`, y sobrescribe `equals(Object obj)` y `hashCode()` anotados con `@Override` para que se pueda imprimir directamente `System.out.println(p1 + " + " + p2 + " = " + p3)` y comparar puntos por valor.
+1. **Razonamiento conceptual:** ¿Por qué siempre que se sobrescribe `equals()` es obligatorio sobrescribir también `hashCode()`? ¿Qué ocurre con los "cajones" (*buckets*) en las estructuras hash (que veremos en la Unidad 6) cuando dos objetos son iguales según `equals()` pero olvidaste sobrescribir `hashCode()`?  
+2. **Aplicación en `Punto2D`:** Añade a la clase `Punto2D(x, y)` el método `public Punto2D suma(Punto2D otro)`, sobrescribe `toString()` para que devuelva `"(x, y)"`, y sobrescribe `equals(Object obj)` y `hashCode()` anotados con `@Override` para poder imprimir `System.out.println(p1 + " + " + p2 + " = " + p3)` y comprobar en `main` que dos puntos distintos en memoria con iguales coordenadas cumplen `p1.equals(p1Copia) == true` y `p1.hashCode() == p1Copia.hashCode()`.
 
 ---
 

@@ -66,8 +66,8 @@ Desarrolla una aplicación que gestione los datos de una empresa y su plantilla 
      - Bruto anual entre `12.000 €` y `25.000 €` (incluidos) → **30 %** de IRPF.
      - Bruto anual `> 25.000 €` → **40 %** de IRPF.
 2. **Clase `Empresa`:**
-   - Atributos: `nombre` (`final String`), `cif` (`final String`), `telefono`, `direccion` y una colección dinámica `ArrayList<Empleado> empleados` que nace vacía al crear la empresa.
-   - Métodos para añadir y eliminar empleados, listar toda la plantilla, mostrar DNI con sueldo bruto y neto de cada trabajador, y calcular la suma total de sueldos brutos y la suma total de sueldos netos de la empresa.
+   - Atributos: `nombre` (`final String`), `cif` (`final String`), `telefono`, `direccion`, un array de empleados `Empleado[] empleados` (con capacidad máxima indicada en el constructor) y un contador `int numEmpleados` que nace en `0`.
+   - Métodos para añadir y eliminar empleados (por DNI), listar toda la plantilla, mostrar DNI con sueldo bruto y neto de cada trabajador, y calcular la suma total de sueldos brutos y la suma total de sueldos netos de la empresa.
 
 ---
 
@@ -96,7 +96,7 @@ class Alumno {
 ```
 
 1. ¿Qué ocurre si desde el método `main` alguien ejecuta `alumno.getEvaluacion().setEval1(10)` o modifica el objeto `Evaluacion` que pasó al constructor? ¿Se está respetando la composición fuerte?
-2.Reescribe ambas clases implementando un **constructor de copia** y el método **`clone()`** en `Evaluacion`, y modifica el constructor, getter y setter de `Alumno` para blindar el encapsulamiento.
+2. Reescribe ambas clases implementando un **constructor de copia** y el método **`clone()`** en `Evaluacion`, y modifica el constructor, getter y setter de `Alumno` para blindar el encapsulamiento.
 
 ---
 
@@ -134,7 +134,7 @@ class Alumno {
 
 ---
 
-### Ejercicio 8: Interfaz `iFigura2D` y Escalado en `ArrayList`
+### Ejercicio 8: Interfaz `iFigura2D` y Escalado Polimórfico
 
 1. Declara la interfaz `iFigura2D` con los métodos:
    - `double perimetro()`
@@ -143,7 +143,7 @@ class Alumno {
    - `void imprimir()`: muestra en una sola línea el tipo de figura, sus dimensiones, su perímetro y su área.
 2. Implementa la interfaz en cuatro clases: `Cuadrado`, `Rectangulo`, `Triangulo` (de base `ancho` y altura `alto`, isósceles o rectángulo) y `Circulo`.
 3. En `ProgramaFiguras`:
-   - Crea un `ArrayList<iFigura2D>` y añade una figura de cada tipo.
+   - Crea un array polimórfico `iFigura2D[] figuras` y añade una figura de cada tipo.
    - Imprime todas las figuras.
    - Escala todas las figuras con `escala = 2.0` y vuelve a imprimirlas.
    - Escala todas las figuras con `escala = 0.1` y vuelve a imprimirlas.
@@ -161,18 +161,14 @@ class Alumno {
 
 ---
 
-### Ejercicio 10: Gestión Dinámica de `ArrayList<Producto>` con `Iterator`
+### Ejercicio 10: Ordenación Natural de Productos con `Comparable<Producto>` y `Arrays.sort`
 
-1. Define la clase `Producto` con los atributos `private String nombre` y `private int cantidad`, constructor parametrizado, getters, setters y `toString()`.
-2. En el método `main`, ejecuta secuencialmente las siguientes 8 operaciones:
-   1. Crea 5 instancias distintas de `Producto`.
-   2. Crea un `ArrayList<Producto>`.
-   3. Añade las 5 instancias al `ArrayList`.
-   4. Visualiza el contenido completo del `ArrayList` recorriéndolo mediante un objeto **`Iterator<Producto>`**.
-   5. Elimina dos elementos del `ArrayList` (uno por índice y otro usando `Iterator.remove()`).
-   6. Inserta un nuevo `Producto` exactamente en la mitad de la lista (` add(indice, prod)`).
-   7. Visualiza de nuevo el `ArrayList` con un `Iterator`.
-   8. Vacía por completo la lista con `clear()` y comprueba `isEmpty()`.
+1. Define la clase `Producto` que implemente la interfaz **`Comparable<Producto>`**, con los atributos `private final String nombre`, `private double precio` y `private int stock`, constructor parametrizado, getters y sobrescritura de `toString()`.
+2. Implementa `compareTo(Producto otro)` para definir el **orden natural** de los productos: ordenados **de menor a mayor precio** y, en caso de empate en precio, alfabéticamente por `nombre` (sin distinguir mayúsculas/minúsculas).
+3. En el método `main`:
+   - Crea un array `Producto[] catalogo` con 5 productos (incluyendo al menos dos con el mismo precio para probar el desempate).
+   - Muestra el catálogo original.
+   - Ordénalo automáticamente con `Arrays.sort(catalogo)` y vuelve a mostrarlo.
 
 ---
 
@@ -204,9 +200,13 @@ class Alumno {
 
 Escribe un programa en Java que demuestre la equivalencia entre expresiones lambda y **referencias a métodos/constructores (`::`)** para los siguientes casos:
 1. Convertir una cadena a entero con `Function<String, Integer>`: de `(String s) -> Integer.parseInt(s)` a referencia a método estático.
-2. Comprobar si una lista contiene un elemento con `BiPredicate<List<String>, String>`: de `(lista, elem) -> lista.contains(elem)` a referencia a método de instancia de un tipo arbitrario.
-3. Ordenar una lista de cadenas ignorando mayúsculas/minúsculas con `List.sort`: de `(s1, s2) -> s1.compareToIgnoreCase(s2)` a `String::compareToIgnoreCase`.
+2. Comprobar si una cadena contiene una subcadena con `BiPredicate<String, String>`: de `(texto, sub) -> texto.contains(sub)` a referencia a método de instancia de un tipo arbitrario.
+3. Ordenar un array de cadenas `String[]` ignorando mayúsculas/minúsculas con `Arrays.sort`: de `(s1, s2) -> s1.compareToIgnoreCase(s2)` a `String::compareToIgnoreCase`.
 4. Instanciar objetos `Fruta` mediante referencias a constructores (`Fruta::new`) usando:
    - `Supplier<Fruta>` (constructor vacío).
    - `Function<Integer, Fruta>` (constructor con peso).
    - `BiFunction<String, Integer, Fruta>` (constructor con color y peso).
+
+---
+
+> 💡 **Solucionario:** Cuando termines de intentarlos por tu cuenta, puedes consultar las soluciones comentadas en el [Solucionario 5.1: Ejercicios Iniciales Resueltos](/ProgramacionDAM/ud05/boletin-05-inicial-resuelto/).

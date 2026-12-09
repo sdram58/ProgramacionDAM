@@ -1,13 +1,28 @@
 import os
 import sys
+import shutil
 import subprocess
 import time
+from pathlib import Path
 import fitz  # PyMuPDF
 from bs4 import BeautifulSoup
 
-EDGE_PATH = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-if not os.path.exists(EDGE_PATH):
-    EDGE_PATH = r'C:\Program Files\Microsoft\Edge\Application\msedge.exe'
+def find_browser():
+    candidates = [
+        r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+        r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
+        shutil.which('google-chrome'),
+        shutil.which('google-chrome-stable'),
+        shutil.which('chromium'),
+        shutil.which('chromium-browser'),
+        shutil.which('microsoft-edge'),
+    ]
+    for path in candidates:
+        if path and os.path.exists(path):
+            return path
+    raise RuntimeError("No compatible Chromium/Chrome/Edge browser found for PDF generation.")
+
+EDGE_PATH = find_browser()
 
 PORTADA_PATH = os.path.abspath('public/portada.png')
 
@@ -358,7 +373,7 @@ def extract_content(html_path):
     return title_text, desc_text, str(content_div)
 
 def build_html_document(title, desc, content_html, is_unit=False):
-    portada_url = 'file:///' + PORTADA_PATH.replace('\\', '/')
+    portada_url = Path(PORTADA_PATH).as_uri()
     
     if is_unit:
         header_html = f"""
@@ -424,7 +439,7 @@ def convert_html_to_pdf(html_str, out_pdf_path):
     with open(temp_html, 'w', encoding='utf-8') as f:
         f.write(html_str)
         
-    temp_url = 'file:///' + os.path.abspath(temp_html).replace('\\', '/')
+    temp_url = Path(os.path.abspath(temp_html)).as_uri()
     cmd = [
         EDGE_PATH,
         '--headless=new',
