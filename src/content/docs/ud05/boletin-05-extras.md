@@ -13,7 +13,7 @@ sidebar:
 
 Bienvenido al boletín de retos avanzados y proyectos integradores de la **Unidad 5: Programación orientada a objetos avanzada**.
 
-> 💡 **Entrenamiento adicional:** En [CodeWars](https://www.codewars.com/) busca katas de nivel **6 kyu y 5 kyu** con las etiquetas `Object-oriented Programming`, `Design Patterns` y `Functional Programming`, y en [Acepta el Reto](https://www.aceptaelreto.com/) problemas de clasificación con `Comparable` / `Comparator`. A continuación tienes **8 proyectos completos** con sus soluciones íntegras comentadas en Java 25 LTS.
+> 💡 **Entrenamiento adicional:** En [CodeWars](https://www.codewars.com/) busca katas de nivel **6 kyu y 5 kyu** con las etiquetas `Object-oriented Programming`, `Design Patterns` y `Functional Programming`, y en [Acepta el Reto](https://www.aceptaelreto.com/) problemas de simulación y modelado de entidades. A continuación tienes **8 proyectos completos** con sus soluciones íntegras comentadas en Java 25 LTS.
 
 ---
 
@@ -1600,4 +1600,32 @@ public class Reto08CombateTacticoRPG {
 }
 ```
 </details>
+
+---
+
+## 🏆 Retos Externos Recomendados (CodeWars y Acepta el Reto)
+
+Si quieres seguir entrenando el diseño orientado a objetos avanzado, el polimorfismo con clases abstractas e interfaces y las expresiones lambda en plataformas de programación competitiva, aquí tienes una selección de problemas con pistas de enfoque:
+
+### 1. [CodeWars](https://www.codewars.com/) — Katas de POO Avanzada y Funcional (6 kyu – 5 kyu)
+
+* **Kata recomendada: *PaginationHelper* / *Design a Simple Automaton* (etiqueta `Object-oriented Programming`)**
+  * **Pista de diseño:** Separa el estado interno (inmutable siempre que sea posible) de los métodos de consulta y aplica copias defensivas si recibes arrays mutables en el constructor.
+* **Kata recomendada: *Playing with Shapes* / *Interactive Dictionary* (etiqueta `Object-oriented Programming`)**
+  * **Pista de diseño:** Crea una clase abstracta base `Figura` con un método abstracto `double area()` y subclases concretas (`Circulo`, `Rectangulo`, `Triangulo`), almacenándolas en un array polimórfico `Figura[]` para procesarlas con ligadura dinámica sin `if/else` de tipos.
+* **Kata recomendada: *Currying vs. Partial Application* / *Function Composition* (etiqueta `Functional Programming`)**
+  * **Pista de diseño:** Encadena predicados con `Predicate.and(...)` y `Predicate.or(...)`, y combina transformaciones con `Function.andThen(...)` / `Function.compose(...)` sin mutar el array original.
+
+### 2. [Acepta el Reto](https://www.aceptaelreto.com/) — Modelado de Entidades y Simulación con Jerarquías
+
+* **Problema 141 — *Paréntesis balanceados* / Problemas de simulación de tableros y vehículos**
+  * **Pista de diseño:** Modela los elementos del dominio mediante una jerarquía de clases o interfaz común (por ejemplo, `ElementoTablero` o `ReglaValidacion` funcional con `Predicate<String>`) y trabaja con arrays de objetos encapsulados dentro de una clase gestora.
+* **Problema 245 — *Los Dalton* / Problemas de validación de series**
+  * **Pista de diseño:** Encapsula la lógica de comprobación en interfaces funcionales (`BiPredicate<Long, Long>`) para reutilizar el mismo motor de recorrido de arrays tanto para comprobar orden estrictamente creciente como estrictamente decreciente.
+
+---
+
+:::note[Volver a la Unidad 5]
+Puedes repasar todos los fundamentos teóricos en la [Unidad 5: Programación orientada a objetos avanzada](/ProgramacionDAM/ud05/).
+:::
 

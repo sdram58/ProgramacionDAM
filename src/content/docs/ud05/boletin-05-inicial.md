@@ -13,6 +13,10 @@ sidebar:
 
 En este primer boletín práctico de la **Unidad 5: Programación orientada a objetos avanzada** pondrás en práctica los pilares del diseño multiclase: la protección del encapsulamiento en objetos compuestos, la herencia con `extends` y `super`, las clases abstractas, las interfaces, el polimorfismo con `instanceof` y tus primeras expresiones lambda.
 
+:::tip[Consejo de Desarrollo con IntelliJ IDEA]
+Aprovecha los atajos de productividad de IntelliJ IDEA para POO avanzada: **`Ctrl + I`** para implementar los métodos abstractos de una interfaz o clase abstracta, **`Ctrl + O`** para sobrescribir métodos con `@Override`, **`Ctrl + H`** para inspeccionar la jerarquía de tipos y **`Alt + Enter`** sobre una clase anónima para transformarla en expresión lambda o referencia a método (`::`).
+:::
+
 ---
 
 ### Ejercicio 1: Composición Segura con `Punto2D` y `Rectangulo`
@@ -161,14 +165,18 @@ class Alumno {
 
 ---
 
-### Ejercicio 10: Ordenación Natural de Productos con `Comparable<Producto>` y `Arrays.sort`
+### Ejercicio 10: Interfaces Modernas (`default`, `static`, `private`) y Resolución de Conflictos
 
-1. Define la clase `Producto` que implemente la interfaz **`Comparable<Producto>`**, con los atributos `private final String nombre`, `private double precio` y `private int stock`, constructor parametrizado, getters y sobrescritura de `toString()`.
-2. Implementa `compareTo(Producto otro)` para definir el **orden natural** de los productos: ordenados **de menor a mayor precio** y, en caso de empate en precio, alfabéticamente por `nombre` (sin distinguir mayúsculas/minúsculas).
-3. En el método `main`:
-   - Crea un array `Producto[] catalogo` con 5 productos (incluyendo al menos dos con el mismo precio para probar el desempate).
-   - Muestra el catálogo original.
-   - Ordénalo automáticamente con `Arrays.sort(catalogo)` y vuelve a mostrarlo.
+1. Define la interfaz **`Notificable`** con:
+   - Un método abstracto `String getDestinatario()`.
+   - Un método `private String formatearCabecera(String canal)` que devuelva `"[" + canal + " -> " + getDestinatario() + "] "`.
+   - Un método `default String enviarResumen(String mensaje)` que devuelva `formatearCabecera("NOTIF") + mensaje`.
+   - Un método `static boolean esMensajeValido(String mensaje)` que devuelva `true` si no es nulo ni está en blanco.
+2. Define una segunda interfaz **`Auditable`** que declare también un método **`default String enviarResumen(String mensaje)`** (idéntica firma que en `Notificable`) que devuelva `"[AUDITORÍA] " + mensaje`.
+3. Crea la clase **`ServicioAlertas implements Notificable, Auditable`** con un atributo `private final String email`:
+   - Implementa `getDestinatario()`.
+   - Resuelve el conflicto de herencia múltiple sobrescribiendo `enviarResumen(String mensaje)` y combinando ambas implementaciones por defecto mediante `Notificable.super.enviarResumen(mensaje)` y `Auditable.super.enviarResumen(mensaje)`.
+4. En el método `main`, valida un mensaje con `Notificable.esMensajeValido(...)` y muestra el resultado de invocar `enviarResumen(...)` sobre una instancia de `ServicioAlertas`.
 
 ---
 
@@ -209,4 +217,6 @@ Escribe un programa en Java que demuestre la equivalencia entre expresiones lamb
 
 ---
 
-> 💡 **Solucionario:** Cuando termines de intentarlos por tu cuenta, puedes consultar las soluciones comentadas en el [Solucionario 5.1: Ejercicios Iniciales Resueltos](/ProgramacionDAM/ud05/boletin-05-inicial-resuelto/).
+:::note[¿Necesitas consultar las soluciones?]
+Cuando termines de intentarlos por tu cuenta, puedes revisar el código completo comentado en el [Solucionario 5.1: Ejercicios Iniciales Resueltos](/ProgramacionDAM/ud05/boletin-05-inicial-resuelto/).
+:::

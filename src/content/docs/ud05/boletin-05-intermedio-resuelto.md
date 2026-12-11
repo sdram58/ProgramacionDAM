@@ -1237,7 +1237,6 @@ import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import static java.util.Comparator.comparing;
 
 public class Ej12ComposicionLambdas {
 
@@ -1298,15 +1297,25 @@ public class Ej12ComposicionLambdas {
         System.out.printf("   descontar10.andThen(IVA): %.2f €%n", descontar10Euros.andThen(aplicarIVA21).apply(base));
         System.out.printf("   descontar10.compose(IVA): %.2f €%n", descontar10Euros.compose(aplicarIVA21).apply(base));
 
-        // 3. Ordenación multicriterio con Comparator.comparing + thenComparing + reversed
-        Arrays.sort(catalogo,
-            comparing(Articulo::categoria)
-                .thenComparing(comparing(Articulo::precio).reversed())
-        );
+        // 3. Negación y disyunción de predicados + composición de transformaciones con referencia a método
+        Predicate<Articulo> fueraDeInformaticaOSinStock = esInformatica.negate().or(conStock.negate());
+        Articulo[] revisables = filtrar(catalogo, fueraDeInformaticaOSinStock);
 
-        System.out.println("\n3. Catálogo ordenado por Categoría (ASC) y Precio (DESC):");
-        consumir(catalogo, a -> System.out.printf("   [%s] %-18s -> %7.2f €%n",
-                a.categoria(), a.nombre(), a.precio()));
+        Function<Articulo, String> nombreEnMayusculas =
+                ((Function<Articulo, String>) Articulo::nombre).andThen(String::toUpperCase);
+        String[] nombres = transformar(revisables, nombreEnMayusculas);
+
+        System.out.println("\n3. Artículos fuera de Informática o sin stock (en mayúsculas):");
+        Consumer<String> impresor = System.out::println;
+        for (String nombre : nombres) {
+            impresor.accept("   - " + nombre);
+        }
     }
 }
 ```
+
+---
+
+:::note[Volver a los enunciados]
+Puedes repasar los enunciados propuestos sin soluciones en el [Boletín 5.2: Ejercicios Intermedios](/ProgramacionDAM/ud05/boletin-05-intermedio/).
+:::

@@ -13,6 +13,10 @@ sidebar:
 
 En este segundo boletín de la **Unidad 5: Programación orientada a objetos avanzada** resolverás problemas completos de arquitectura de clases: contrastarás la agregación frente a la composición en estructuras geométricas, construirás jerarquías de varios niveles con clases abstractas e interfaces, diseñarás clases estáticas anidadas de doble precisión y dominarás la evolución hacia expresiones lambda y su composición funcional.
 
+:::tip[Consejo de Desarrollo con IntelliJ IDEA]
+Organiza cada ejercicio en su propio paquete (por ejemplo, `ud05.intermedio.ej01`) dentro de tu proyecto de IntelliJ IDEA. Usa **`Ctrl + Alt + B`** sobre cualquier método abstracto o de interfaz para saltar directamente a sus implementaciones concretas y el depurador (**`F7` / `F8`**) para observar la ligadura dinámica en tiempo de ejecución.
+:::
+
 ---
 
 ### Ejercicio 1: Agregación vs. Composición en Geometría (`Punto` y `Poligono`)
@@ -158,8 +162,10 @@ Modela los elementos de una granja eligiendo justificadamente entre **clase conc
 2. Con esos métodos y un array `Articulo[] catalogo`:
    - Combina predicados con `.and()`, `.or()` y `.negate()` para filtrar artículos de `"Informática"` que cuesten más de `100 €` y tengan stock disponible.
    - Compón dos funciones `Function<Double, Double>` usando `.andThen()` y `.compose()`: una que aplique un descuento de `10 €` y otra que sume el `21 %` de IVA, comprobando la diferencia entre aplicar primero el descuento o primero el IVA.
-   - Ordena el array de artículos con `Arrays.sort(catalogo, ...)` usando `Comparator.comparing(...)` por categoría ascendente y, en caso de empate, por precio descendente (`.thenComparing(comparing(Articulo::precio).reversed())`).
+   - Encadena `filtrar`, `transformar` y un recorrido con `Consumer<String>` usando una referencia a método (`System.out::println`) para imprimir en mayúsculas únicamente los nombres de los artículos que **no** sean de `"Informática"` o que estén sin stock (combinando `.negate()` y `.or()`).
 
 ---
 
-> 💡 **Solucionario:** Cuando termines de intentarlos por tu cuenta, puedes consultar las soluciones comentadas en el [Solucionario 5.2: Ejercicios Intermedios Resueltos](/ProgramacionDAM/ud05/boletin-05-intermedio-resuelto/).
+:::note[¿Necesitas consultar las soluciones?]
+Cuando termines de intentarlos por tu cuenta, puedes revisar el código completo comentado en el [Solucionario 5.2: Ejercicios Intermedios Resueltos](/ProgramacionDAM/ud05/boletin-05-intermedio-resuelto/).
+:::

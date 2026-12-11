@@ -11,14 +11,14 @@ sidebar:
     variant: "caution"
 ---
 
-## Objetivos de Aprendizaje (RA4 y RA7 — 30 horas)
+## Objetivos
 
 Al finalizar esta unidad didáctica serás capaz de:
 
 * Modelar sistemas complejos identificando con precisión las relaciones entre clases: **clientela (dependencia)**, **asociación**, **agregación**, **composición** y **herencia**, representándolas en diagramas de clases **UML**.
 * Proteger el encapsulamiento en objetos compuestos evitando fugas de referencias mutables (*privacy leaks*) mediante **constructores de copia**, el método **`clone()` (`Cloneable`)** y métodos factoría.
 * Construir **jerarquías de herencia (`extends`)** aplicando las reglas de encadenamiento de constructores con **`super(...)`**, visibilidad protegida (**`protected`**), sobrescritura de métodos (**`@Override`**), bloqueo con **`final`** y jerarquías selladas (**`sealed` / `permits`**).
-* Diseñar contratos arquitectónicos desacoplados combinando **clases abstractas (`abstract class`)** e **interfaces (`interface`)**, aprovechando métodos **`default`**, **`static`** y las interfaces de ordenación **`Comparable<T>`** y **`Comparator<T>`**.
+* Diseñar contratos arquitectónicos desacoplados combinando **clases abstractas (`abstract class`)** e **interfaces (`interface`)**, aprovechando métodos **`default`**, **`static`** y **`private`** en interfaces modernas.
 * Dominar el **polimorfismo** y la **ligadura dinámica (*late binding*)**, realizando conversiones seguras de tipos (*upcasting* y *downcasting*) con **`instanceof`** y *Pattern Matching*.
 * Organizar el código con **clases anidadas** (estáticas, internas de instancia, locales y anónimas) y dar el salto a la **programación funcional en Java** mediante **interfaces funcionales (`@FunctionalInterface`)**, **expresiones lambda (`->`)**, el paquete **`java.util.function`**, **referencias a métodos (`::`)** y composición funcional.
 
@@ -75,35 +75,23 @@ class Persona {
 
 En el lenguaje de modelado unificado (**UML**), cada relación tiene una flecha o conector específico para que cualquier ingeniero de software entienda la arquitectura de un vistazo:
 
-```mermaid
-classDiagram
-    direction TB
-    class Animal {
-        #String nombre
-        +comer() void
-    }
-    class Perro {
-        +ladrar() void
-    }
-    class Movil {
-        -Datos datosInternos
-        -Software sistemaOperativo
-        -TarjetaSIM sim
-    }
-    class Datos {
-        +limpiar() void
-    }
-    class TarjetaSIM {
-        -String iccid
-    }
-    class ValidadorIMEI {
-        +esValido(String imei)$ boolean
-    }
-
-    Animal <|-- Perro : Herencia (ES-UN)
-    Movil *-- "1" Datos : Composición fuerte (diamante relleno)
-    Movil o-- "0..1" TarjetaSIM : Agregación débil (diamante hueco)
-    Movil ..> ValidadorIMEI : Clientela / Dependencia (usa)
+```text
+  ┌─────────────────────┐             ┌───────────────────────────┐
+  │       Animal        │             │           Movil           │
+  ├─────────────────────┤             ├───────────────────────────┤
+  │ # nombre : String   │             │ - datosInternos : Datos   │
+  ├─────────────────────┤             │ - sim : TarjetaSIM        │
+  │ + comer() : void    │             └──────┬────────┬───────┬───┘
+  └──────────▲──────────┘                    │        │       │
+             │ (Herencia: ES-UN)      ◆──────┘         ◇      ┆ (Clientela: usa)
+             │                        │ 1             │ 0..1    ──────▼
+  ┌──────────┴──────────┐    ┌────────┴───────┐  ┌────┴─────────┐  ┌─────────────────────────┐
+  │        Perro        │    │     Datos      │  │  TarjetaSIM  │  │      ValidadorIMEI      │
+  ├─────────────────────┤    ├────────────────┤  ├──────────────┤  ├─────────────────────────┤
+  │ + ladrar() : void   │    │ + limpiar()    │  │ - iccid      │  │ + esValido(imei) static │
+  └─────────────────────┘    └────────────────┘  └──────────────┘  └─────────────────────────┘
+                             Composición fuerte  Agregación débil
+                             (diamante relleno ◆) (diamante hueco ◇)
 ```
 
 En los extremos de las líneas de asociación, agregación y composición se indica la **cardinalidad (o multiplicidad)** en formato `mínima..máxima`:
@@ -111,6 +99,9 @@ En los extremos de las líneas de asociación, agregación y composición se ind
 * **`1` (o `1..1`):** Obligatorio y único (exactamente una instancia).
 * **`0..*` (o simplemente `*`):** De cero a muchos (sin límite superior).
 * **`1..*`:** Al menos uno y hasta un número ilimitado (por ejemplo, una empresa debe tener como mínimo 1 empleado y puede tener muchos).
+
+:::note[En el módulo "Entornos de desarrollo" se ve en más profundidad]
+:::
 
 ### 1.4. Asociación Unidireccional, Bidireccional y Relaciones `1..*` con Arrays
 
@@ -214,18 +205,17 @@ public Punto2D getVertice() {
 
 Cuando necesitamos duplicar un objeto compuesto (`Todo`) que contiene en su interior referencias a otros objetos (`Parte`), existen dos estrategias de copia con un impacto radicalmente distinto en la memoria `Heap`:
 
-```mermaid
-flowchart LR
-    subgraph Shallow["1. Copia Superficial (Shallow Copy)"]
-        direction TB
-        T1["Todo (Original)"] --> P1["Parte Mutable (0x4F)"]
-        T2["Todo (Copia)"] --> P1
-    end
-    subgraph Deep["2. Copia Profunda (Deep Copy)"]
-        direction TB
-        T3["Todo (Original)"] --> P2["Parte Mutable Original (0x4F)"]
-        T4["Todo (Copia)"] --> P3["Parte Mutable Clonada (0x9A)"]
-    end
+```text
+  1. COPIA SUPERFICIAL (Shallow Copy)           2. COPIA PROFUNDA (Deep Copy)
+  ===================================           ==============================
+
+  ┌─────────────────┐                           ┌─────────────────┐       ┌──────────────────────────┐
+  │ Todo (Original) │───┐                       │ Todo (Original) │──────▶│ Parte Original  (0x4F)   │
+  └─────────────────┘   │  ┌────────────────┐   └─────────────────┘       └──────────────────────────┘
+                        ├─▶│ Parte Mutable  │
+  ┌─────────────────┐   │  │    (0x4F)      │   ┌─────────────────┐       ┌──────────────────────────┐
+  │  Todo (Copia)   │───┘  └────────────────┘   │  Todo (Copia)   │──────▶│ Parte Clonada   (0x9A)   │
+  └─────────────────┘      (¡COMPARTIDA!)       └─────────────────┘       └──────────────────────────┘
 ```
 
 * **Copia Superficial (*Shallow Copy*):** duplica únicamente los bits directos del objeto `Todo`. Sus atributos primitivos quedan duplicados, pero en sus atributos de tipo objeto **solo se copia la dirección de memoria (la referencia)**. Como consecuencia, el objeto original y el objeto copia apuntan al mismo objeto `Parte` compartido.
@@ -410,33 +400,33 @@ public class Subclase extends Superclase {
 public class Pera { }  // Equivale exactamente a: public class Pera extends Object { }
 ```
 
-```mermaid
-classDiagram
-    direction TB
-    class Object {
-        +toString() String
-        +equals(Object) boolean
-        +hashCode() int
-    }
-    class Persona {
-        #String nombre
-        #LocalDate fechaNacimiento
-        +getNombre() String
-        +mostrar() void
-    }
-    class Alumno {
-        #String grupo
-        #double notaMedia
-        +mostrar() void
-    }
-    class Profesor {
-        #String especialidad
-        #double salario
-        +mostrar() void
-    }
-    Object <|-- Persona
-    Persona <|-- Alumno
-    Persona <|-- Profesor
+```text
+                       ┌────────────────────────────┐
+                       │      java.lang.Object      │
+                       ├────────────────────────────┤
+                       │ + toString() : String      │
+                       │ + equals(Object) : boolean │
+                       │ + hashCode() : int         │
+                       └─────────────▲──────────────┘
+                                     │ extends (implícito)
+                       ┌─────────────┴──────────────┐
+                       │          Persona           │
+                       ├────────────────────────────┤
+                       │ # nombre : String          │
+                       │ # fechaNacimiento : LocalDate
+                       ├────────────────────────────┤
+                       │ + getNombre() : String     │
+                       │ + mostrar() : void         │
+                       └──────▲──────────────▲──────┘
+                              │ extends      │ extends
+              ┌───────────────┴──┐        ┌──┴───────────────────┐
+              │      Alumno      │        │       Profesor       │
+              ├──────────────────┤        ├──────────────────────┤
+              │ # grupo : String │        │ # especialidad : Str │
+              │ # notaMedia : dbl│        │ # salario : double   │
+              ├──────────────────┤        ├──────────────────────┤
+              │ + mostrar()      │        │ + mostrar()          │
+              └──────────────────┘        └──────────────────────┘
 ```
 
 Cuanto más arriba nos situamos en la jerarquía (`Object`, `Persona`), más **generales y abstractas** son las clases (contienen lo común a toda la familia). A medida que descendemos (`Alumno`, `Profesor`), las clases se vuelven más **concretas y especializadas**.
@@ -944,7 +934,7 @@ class Mono extends Animal {
 }
 ```
 
-### 5.4. Mejoras en las Interfaces a partir de Java 8 y Ordenación con `Comparable<T>`
+### 5.4. Mejoras en las Interfaces a partir de Java 8 (`default`, `static` y `private`)
 
 Originalmente en Java, añadir un nuevo método a una interfaz publicada rompía todas las clases existentes que la implementaban. Para permitir la evolución de las APIs sin romper código antiguo, Java introdujo tres mejoras clave en las interfaces:
 
@@ -974,55 +964,31 @@ class GeneradorEstrellas implements Leible {
 }
 ```
 
-2. **Métodos estáticos en interfaces (`static`):** permiten incluir métodos de utilidad o factoría directamente dentro de la interfaz (ej. `Comparator.comparing(...)`) sin tener que crear clases auxiliares aparte.
+2. **Métodos estáticos en interfaces (`static`):** permiten incluir métodos de utilidad o factoría directamente dentro de la interfaz (por ejemplo, `Validador.noVacio(texto)`) sin tener que crear clases auxiliares aparte. Se invocan siempre con el nombre de la interfaz (`NombreInterfaz.metodoEstatico(...)`) y **no se heredan** en las clases implementadoras.
 3. **Métodos privados en interfaces (`private`, desde Java 9):** permiten extraer código común reutilizado por varios métodos `default` dentro de la misma interfaz sin exponerlo como público.
 
-#### Ordenación Natural de Objetos Complejos con `Comparable<T>`
-Una de las interfaces más utilizadas de la biblioteca estándar es **`java.lang.Comparable<T>`**, que dota a los objetos de una clase de un **orden natural** para que puedan clasificarse automáticamente con `Arrays.sort(array)` (y en la Unidad 6, también con colecciones dinámicas):
+#### Resolución de Conflictos en Herencia Múltiple de Métodos `default`
+Si una clase implementa **dos interfaces que declaran un método `default` con exactamente la misma firma**, el compilador detecta la ambigüedad y exige que la clase sobrescriba el método. Dentro de la sobrescritura podemos elegir qué implementación heredar mediante **`NombreInterfaz.super.metodo()`**:
 
 ```java
-import java.util.Arrays;
+interface CanalEmail {
+    default String enviar(String texto) { return "[EMAIL] " + texto; }
+}
 
-public class Candidato implements Comparable<Candidato> {
-    private String nombre;
-    private int puntuacion;
+interface CanalSMS {
+    default String enviar(String texto) { return "[SMS] " + texto; }
+}
 
-    public Candidato(String nombre, int puntuacion) {
-        this.nombre = nombre;
-        this.puntuacion = puntuacion;
-    }
-
-    public String getNombre() { return this.nombre; }
-    public int getPuntuacion() { return this.puntuacion; }
-
-    /* Contrato de compareTo(otro):
-     * - Devuelve < 0 si (this) debe ir ANTES que (otro)
-     * - Devuelve > 0 si (this) debe ir DESPUÉS que (otro)
-     * - Devuelve 0 si ambos tienen el mismo orden
-     */
+public class AlertaCritica implements CanalEmail, CanalSMS {
     @Override
-    public int compareTo(Candidato otro) {
-        // Orden descendente por puntuación (de mayor a menor nota)
-        return Integer.compare(otro.puntuacion, this.puntuacion);
-    }
-
-    @Override
-    public String toString() {
-        return this.nombre + " (" + this.puntuacion + " pts)";
-    }
-
-    public static void main(String[] args) {
-        Candidato[] bolsa = {
-            new Candidato("Ana", 85),
-            new Candidato("Luis", 98),
-            new Candidato("Marta", 91)
-        };
-        Arrays.sort(bolsa); // Usa automáticamente nuestro compareTo()
-        System.out.println(Arrays.toString(bolsa));
-        // Imprime: [Luis (98 pts), Marta (91 pts), Ana (85 pts)]
+    public String enviar(String texto) {
+        // Resolvemos el conflicto combinando ambas implementaciones por defecto
+        return CanalEmail.super.enviar(texto) + " | " + CanalSMS.super.enviar(texto);
     }
 }
 ```
+
+> **📌 Conexión con la Unidad 6:** En la **Unidad 6 (Genéricos y Colecciones de Datos)** estudiarás las interfaces genéricas estándar de ordenación de Java (**`Comparable<T>`** y **`Comparator<T>`**), que combinan tipos genéricos con métodos `default` y `static` para ordenar colecciones de objetos.
 
 ---
 
@@ -1229,14 +1195,25 @@ En Java es perfectamente legal declarar una clase dentro del cuerpo de otra clas
 
 ### Clasificación de las 4 Clases Anidadas en Java
 
-```mermaid
-flowchart TD
-    A["Clases Anidadas en Java<br/>(Definidas dentro de otra clase)"] --> B["Con Nombre"]
-    A --> C["Sin Nombre (4. Clases Anónimas)<br/>new Interfaz() { ... }"]
-    B --> D["Declaradas a nivel de miembro de la clase"]
-    B --> E["Declaradas dentro de un método<br/>(3. Clases Internas Locales)"]
-    D --> F["Con modificador static<br/>(1. Clases Anidadas Estáticas)"]
-    D --> G["Sin modificador static<br/>(2. Clases Internas de Instancia / Inner)"]
+```text
+                        ┌───────────────────────────────────────┐
+                        │       Clases Anidadas en Java         │
+                        │    (Definidas dentro de otra clase)   │
+                        └───────────┬───────────────┬───────────┘
+                                    │               │
+                      ┌─────────────▼───────┐     ┌─▼──────────────────────────────────┐
+                      │      Con Nombre     │     │ Sin Nombre (4. Clases Anónimas)    │
+                      └─────┬───────────┬───┘     │    new Interfaz() { ... }          │
+                            │           │         └────────────────────────────────────┘
+         ┌──────────────────▼────┐   ┌──▼───────────────────────────────┐
+         │ A nivel de miembro    │   │ Dentro de un método              │
+         └────┬─────────────┬────┘   │ (3. Clases Internas Locales)     │
+              │             │        └──────────────────────────────────┘
+   ┌──────────▼──────┐   ┌──▼───────────────────────────────────────────┐
+   │ Con static      │   │ Sin static                                   │
+   │ (1. Anidadas    │   │ (2. Clases Internas de Instancia / Inner)    │
+   │     Estáticas)  │   └──────────────────────────────────────────────┘
+   └─────────────────┘
 ```
 
 ### 7.1. Clase Anidada Estática (`static class`)
@@ -1468,7 +1445,7 @@ Mientras que la programación imperativa y orientada a objetos se centra en secu
 
 Una **interfaz funcional** es cualquier interfaz que declare **exactamente UN único método abstracto** pendiente de implementar.
 
-:::important[Cómo contabilizar el único método abstracto de una Interfaz Funcional]
+:::note[Cómo contabilizar el único método abstracto de una Interfaz Funcional]
 Para saber si una interfaz es funcional, cuenta únicamente sus métodos `abstract` propios. **NO cuentan** en el límite:
 1. Los métodos con implementación por defecto (**`default`**).
 2. Los métodos estáticos (**`static`**).
@@ -1567,22 +1544,27 @@ Existen **4 tipos de referencias a métodos y constructores**:
 | **3. A un método de instancia de un objeto existente** | `(args) -> miObjeto.metodoInstancia(args)` | `miObjeto::metodoInstancia` | `(String s) -> System.out.println(s)` → **`System.out::println`** |
 | **4. A un constructor** | `(args) -> new Clase(args)` | `Clase::new` | `() -> new Pera()` → **`Pera::new`** (`Supplier<Pera>`)<br/>`peso -> new Pera(peso)` → **`Pera::new`** (`Function<Integer, Pera>`) |
 
-#### La Evolución en 5 Etapas para Ordenar Objetos en Java
-Observa cómo ha evolucionado la ordenación de un array de objetos `Pera` por su peso desde las primeras versiones de Java hasta la elegancia actual con referencias a métodos:
+#### La Evolución en 4 Etapas: de Clase Dedicada a Referencia a Método (`::`)
+Observa cómo se simplifica paso a paso el procesamiento de un array de objetos `Pera` utilizando una interfaz funcional de `java.util.function` (`Consumer<Pera>` y `Function<Pera, String>`):
 
 ```java
-import java.util.Arrays;
-import java.util.Comparator;
-import static java.util.Comparator.comparing;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
-public class EvolucionOrdenacion {
-    public record Pera(String color, Integer peso) {}
+public class EvolucionFuncional {
+    public record Pera(String color, int peso) {}
 
-    // Etapa 1: Creando una clase externa dedicada que implemente Comparator
-    static class ComparadorPesoPera implements Comparator<Pera> {
+    // Etapa 1: Creando una clase externa dedicada que implemente Function
+    static class ExtractorColor implements Function<Pera, String> {
         @Override
-        public int compare(Pera p1, Pera p2) {
-            return p1.peso().compareTo(p2.peso());
+        public String apply(Pera p) {
+            return p.color();
+        }
+    }
+
+    public static void mostrarTransformadas(Pera[] lote, Function<Pera, String> extractor, Consumer<String> salida) {
+        for (Pera p : lote) {
+            salida.accept(extractor.apply(p));
         }
     }
 
@@ -1594,43 +1576,28 @@ public class EvolucionOrdenacion {
         };
 
         // 1. Con instancia de clase dedicada:
-        Arrays.sort(inventario, new ComparadorPesoPera());
+        mostrarTransformadas(inventario, new ExtractorColor(), System.out::println);
 
         // 2. Con Clase Anónima:
-        Arrays.sort(inventario, new Comparator<Pera>() {
+        mostrarTransformadas(inventario, new Function<Pera, String>() {
             @Override
-            public int compare(Pera p1, Pera p2) {
-                return p1.peso().compareTo(p2.peso());
-            }
-        });
+            public String apply(Pera p) { return p.color(); }
+        }, System.out::println);
 
         // 3. Con Expresión Lambda explícita:
-        Arrays.sort(inventario, (p1, p2) -> p1.peso().compareTo(p2.peso()));
+        mostrarTransformadas(inventario, p -> p.color(), s -> System.out.println(s));
 
-        // 4. Con el método factoría estático Comparator.comparing y Lambda:
-        Arrays.sort(inventario, comparing(p -> p.peso()));
-
-        // 5. Nivel Experto: Con Referencia a Método (máxima legibilidad):
-        Arrays.sort(inventario, comparing(Pera::peso));
+        // 4. Nivel Experto: Con Referencias a Métodos (máxima legibilidad):
+        mostrarTransformadas(inventario, Pera::color, System.out::println);
     }
 }
 ```
 
-### 8.6. Composición de Expresiones Lambda (`Comparator`, `Predicate` y `Function`)
+### 8.6. Composición de Expresiones Lambda (`Predicate` y `Function`)
 
-Gracias a los métodos `default` incorporados en las interfaces funcionales de Java, podemos **combinar varias lambdas sencillas como piezas de Lego** para construir reglas de negocio sofisticadas:
+Gracias a los métodos `default` incorporados en las interfaces funcionales de `java.util.function`, podemos **combinar varias lambdas sencillas como piezas de Lego** para construir reglas de negocio sofisticadas:
 
-1. **Composición de Comparadores (`reversed()` y `thenComparing()`):**
-   ```java
-   // Ordena las peras por peso de MAYOR a MENOR (reversed) y, en caso de empate
-   // de peso, desempata alfabéticamente por su color (thenComparing):
-   Arrays.sort(inventario,
-       comparing(Pera::peso)
-           .reversed()
-           .thenComparing(Pera::color)
-   );
-   ```
-2. **Composición Lógica de Predicados (`and()`, `or()`, `negate()`):**
+1. **Composición Lógica de Predicados (`and()`, `or()`, `negate()`):**
    ```java
    Predicate<Pera> esVerde = p -> "Verde".equalsIgnoreCase(p.color());
    Predicate<Pera> noEsVerde = esVerde.negate();
@@ -1638,7 +1605,7 @@ Gracias a los métodos `default` incorporados en las interfaces funcionales de J
            .and(p -> p.peso() > 150)
            .or(p -> "Roja".equalsIgnoreCase(p.color()));
    ```
-3. **Composición Matemática de Funciones (`andThen()` vs. `compose()`):**
+2. **Composición Matemática de Funciones (`andThen()` vs. `compose()`):**
    * `f.andThen(g)` aplica **primero `f`** y al resultado le aplica **`g`** → equivale a **`g(f(x))`**.
    * `f.compose(g)` aplica **primero `g`** y al resultado le aplica **`f`** → equivale a **`f(g(x))`**.
    ```java
@@ -1651,6 +1618,8 @@ Gracias a los métodos `default` incorporados en las interfaces funcionales de J
    System.out.println(primeroFDespuesG.apply(1)); // (1 + 1) * 2 = 4
    System.out.println(primeroGDespuesF.apply(1)); // (1 * 2) + 1 = 3
    ```
+
+> **📌 Conexión con las Unidades 6 y 7:** Esta misma composición funcional la aprovecharás al máximo en la **Unidad 6** para encadenar criterios de ordenación con `Comparator` (`reversed()`, `thenComparing()`) y en la **Unidad 7** para construir tuberías de datos con la **API Stream**.
 
 ---
 
@@ -1731,8 +1700,8 @@ public class RetoJVM {
 
 * **«Si una clase abstracta no se puede instanciar con `new`, ¿para qué narices sirve ponerle un constructor?»**
   Porque aunque no puedas hacer `new Persona()`, sus subclases concretas (`new Alumno()`, `new Profesor()`) **sí se instancian**, y lo primero que hacen sus constructores es invocar a `super(...)` para que el constructor de la clase abstracta `Persona` inicialice y valide sus atributos heredados (`nombre`, `fechaNacimiento`).
-* **«¿Cuándo debo usar `Comparable` y cuándo `Comparator`?»**
-  Implementa **`Comparable<T>`** dentro de tu propia clase cuando exista un **único orden natural obvio** (por ejemplo, ordenar `Alumno` por su `dni` o `String` alfabéticamente). Usa **`Comparator<T>`** (con lambdas o `Comparator.comparing(...)`) cuando quieras ordenar los objetos por **múltiples criterios distintos** según la pantalla del programa (unas veces por nota media, otras por edad, otras por fecha de matrícula) o cuando no puedas modificar el código fuente de la clase a ordenar.
+* **«Si mi clase implementa dos interfaces y ambas tienen un método `default` con el mismo nombre y parámetros, ¿no volvemos al famoso problema del diamante?»**
+  Java evita la ambigüedad obligándote en tiempo de compilación a **sobrescribir ese método** en tu clase. Dentro de tu sobrescritura puedes escribir tu propia lógica o elegir explícitamente la versión de una (o ambas) interfaces mediante la sintaxis **`NombreInterfaz.super.metodo()`**.
 * **«¿Por qué una expresión lambda no me deja modificar un contador `int total = 0;` declarado fuera de ella en el método `main`?»**
   Porque las variables locales viven en el `Stack` del método y la expresión lambda puede llegar a ejecutarse más tarde o incluso en otro hilo de CPU diferente. Para evitar condiciones de carrera e inconsistencias de memoria, Java exige que toda variable local capturada por una lambda sea `final` o *efectivamente final*.
 
@@ -1746,52 +1715,52 @@ Pon a prueba tu dominio de la teoría antes de abordar los boletines prácticos:
    <details><summary>Ver respuesta</summary><b>Falso.</b> En Java la composición se realiza declarando simplemente un atributo cuyo tipo es el nombre de la clase parte.</details>
 
 2. **Si declaras dos variables `a` y `b` de la clase `X`, instancias ambas con `new` y luego haces `a = b;`, ¿el contenido de `b` se copia dentro del objeto original de `a`?**
-   <details><summary>Ver respuesta</summary><b>Falso.</b> La asignación `a = b;` copia únicamente la referencia (dirección de memoria), haciendo que `a` y `b` apunten al mismo objeto al que apuntaba `b`, mientras que el objeto original al que apuntaba `a` queda huérfano para el Garbage Collector.</details>
+   <details><summary>Ver respuesta</summary><b>Falso.</b> La asignación <code>a = b;</code> copia únicamente la referencia (dirección de memoria), haciendo que <code>a</code> y <code>b</code> apunten al mismo objeto al que apuntaba <code>b</code>, mientras que el objeto original al que apuntaba <code>a</code> queda huérfano para el Garbage Collector.</details>
 
 3. **Si al escribir una clase en Java no indicas `extends`, ¿tu clase no hereda nada de ninguna otra clase?**
-   <details><summary>Ver respuesta</summary><b>Falso.</b> Toda clase que no especifique `extends` hereda implícitamente de `java.lang.Object`.</details>
+   <details><summary>Ver respuesta</summary><b>Falso.</b> Toda clase que no especifique <code>extends</code> hereda implícitamente de <code>java.lang.Object</code>.</details>
 
 4. **¿Es obligatorio volver a definir en las subclases todos los métodos heredados de una superclase?**
-   <details><summary>Ver respuesta</summary><b>Falso.</b> Los métodos concretos se heredan listos para usarse; solo se sobrescriben aquellos cuyo comportamiento se desee cambiar o aquellos que fuesen `abstract`.</details>
+   <details><summary>Ver respuesta</summary><b>Falso.</b> Los métodos concretos se heredan listos para usarse; solo se sobrescriben aquellos cuyo comportamiento se desee cambiar o aquellos que fuesen <code>abstract</code>.</details>
 
-5. **Dado que `finalize()` en `Object` es `protected`, ¿puedes sobrescribirlo en tu clase como `public`, `protected` o `private`?**
-   <details><summary>Ver respuesta</summary><b>Falso.</b> Al sobrescribir un método nunca se puede reducir su visibilidad; por tanto, podría ser `protected` o `public`, pero jamás `private`.</details>
+5. **Dado que `clone()` en `Object` es `protected`, ¿puedes sobrescribirlo en tu clase como `public`, `protected` o `private`?**
+   <details><summary>Ver respuesta</summary><b>Falso.</b> Al sobrescribir un método nunca se puede reducir su visibilidad; por tanto, puede declararse como <code>protected</code> o <code>public</code>, pero jamás como <code>private</code>.</details>
 
 6. **¿Puede invocarse al constructor de la superclase mediante la palabra reservada `this(...)`?**
-   <details><summary>Ver respuesta</summary><b>Falso.</b> `this(...)` invoca a otro constructor de la misma clase; para invocar al constructor de la superclase se utiliza `super(...)`.</details>
+   <details><summary>Ver respuesta</summary><b>Falso.</b> <code>this(...)</code> invoca a otro constructor de la misma clase; para invocar al constructor de la superclase se utiliza <code>super(...)</code>.</details>
 
 7. **¿Cuál de las siguientes NO se considera uno de los grandes pilares de la POO: *Recursividad, Herencia, Polimorfismo o Encapsulación*?**
    <details><summary>Ver respuesta</summary><b>La Recursividad</b> (es una técnica algorítmica general, no un pilar de la POO).</details>
 
 8. **¿Permite el polimorfismo que una referencia de una clase `A` tome la forma de cualquier otra clase `B` arbitraria del programa?**
-   <details><summary>Ver respuesta</summary><b>Falso.</b> Solo puede referenciar instancias de subclases que hereden de `A` (o que implementen la interfaz `A`).</details>
+   <details><summary>Ver respuesta</summary><b>Falso.</b> Solo puede referenciar instancias de subclases que hereden de <code>A</code> (o que implementen la interfaz <code>A</code>).</details>
 
 9. **¿Puede aplicarse el polimorfismo tanto con superclases concretas como con clases abstractas e interfaces?**
    <details><summary>Ver respuesta</summary><b>Verdadero.</b> En los tres casos la referencia general puede apuntar en tiempo de ejecución a cualquier subtipo concreto.</details>
 
 10. **¿Es cierto que una clase abstracta no podrá ser nunca instanciada directamente?**
-    <details><summary>Ver respuesta</summary><b>Verdadero.</b> No se puede hacer `new` directo de una clase abstracta (salvo que crees en ese punto una subclase anónima implementando sus métodos).</details>
+    <details><summary>Ver respuesta</summary><b>Verdadero.</b> No se puede hacer <code>new</code> directo de una clase abstracta (salvo que crees en ese punto una subclase anónima implementando sus métodos).</details>
 
 11. **¿Tienen que ser obligatoriamente abstractos todos los métodos de una clase abstracta?**
     <details><summary>Ver respuesta</summary><b>Falso.</b> Una clase abstracta puede combinar métodos abstractos y métodos concretos totalmente implementados (e incluso no tener ningún método abstracto).</details>
 
 12. **¿Son mutuamente excluyentes los modificadores `final` y `abstract` en la declaración de un método o clase?**
-    <details><summary>Ver respuesta</summary><b>Verdadero.</b> `abstract` obliga a heredar/sobrescribir, mientras que `final` prohíbe heredar/sobrescribir.</details>
+    <details><summary>Ver respuesta</summary><b>Verdadero.</b> <code>abstract</code> obliga a heredar/sobrescribir, mientras que <code>final</code> prohíbe heredar/sobrescribir.</details>
 
 13. **En Java moderno (Java 8 a Java 25 LTS), ¿es cierto que una interfaz jamás puede contener métodos con código implementado?**
-    <details><summary>Ver respuesta</summary><b>Falso.</b> A partir de Java 8 las interfaces pueden contener métodos implementados `default`, `static` y (desde Java 9) `private`.</details>
+    <details><summary>Ver respuesta</summary><b>Falso.</b> A partir de Java 8 las interfaces pueden contener métodos implementados <code>default</code>, <code>static</code> y (desde Java 9) <code>private</code>.</details>
 
 14. **¿Es cierto que en Java una clase no puede heredar de más de una clase ni tampoco implementar más de una interfaz?**
-    <details><summary>Ver respuesta</summary><b>Falso.</b> Solo puede extender (`extends`) una única clase, pero puede implementar (`implements`) tantas interfaces como necesite separadas por comas.</details>
+    <details><summary>Ver respuesta</summary><b>Falso.</b> Solo puede extender (<code>extends</code>) una única clase, pero puede implementar (<code>implements</code>) tantas interfaces como necesite separadas por comas.</details>
 
 15. **¿Qué palabra reservada se utiliza para indicar que una clase se compromete a cumplir una interfaz: `implements`, `uses` o `extends`?**
-    <details><summary>Ver respuesta</summary><b>`implements`</b>.</details>
+    <details><summary>Ver respuesta</summary><b><code>implements</code></b>.</details>
 
 16. **Si una clase implementa dos interfaces que declaran un método con idéntico nombre e idénticos parámetros pero distinto tipo de retorno incompatible, ¿qué ocurre?**
     <details><summary>Ver respuesta</summary><b>Se produce un error de compilación</b> (colisión de firmas con retorno incompatible).</details>
 
 17. **¿Está prohibida la herencia múltiple tanto para clases como entre interfaces en Java?**
-    <details><summary>Ver respuesta</summary><b>Falso.</b> Está prohibida entre clases, pero una interfaz sí puede extender varias interfaces simultáneamente (`interface I3 extends I1, I2`).</details>
+    <details><summary>Ver respuesta</summary><b>Falso.</b> Está prohibida entre clases, pero una interfaz sí puede extender varias interfaces simultáneamente (<code>interface I3 extends I1, I2</code>).</details>
 
 18. **¿Cuáles de estas expresiones lambda tienen errores de sintaxis?**
     * `1) () -> {}`
@@ -1808,7 +1777,7 @@ Pon a prueba tu dominio de la teoría antes de abordar los boletines prácticos:
 En esta unidad hemos completado la transición hacia el diseño de software profesional y desacoplado en Java:
 1. **Relaciones Estructurales y Copia Segura:** Comprendimos las diferencias entre clientela, asociación, agregación y composición, blindando nuestras clases contra fugas de privacidad (*privacy leaks*) mediante constructores de copia y clones profundos.
 2. **Herencia y Especialización:** Dominamos el uso de `extends`, el encadenamiento obligatorio de constructores con `super(...)`, la visibilidad `protected`, la sobrescritura rigurosa con `@Override`, el bloqueo con `final` y las modernas jerarquías selladas (`sealed`).
-3. **Abstracción e Interfaces:** Aprendimos a separar el contrato de la implementación mediante clases abstractas (`abstract class`) e interfaces (`interface`), aprovechando los métodos `default`, `static` y la ordenación natural con `Comparable<T>`.
+3. **Abstracción e Interfaces:** Aprendimos a separar el contrato de la implementación mediante clases abstractas (`abstract class`) e interfaces (`interface`), aprovechando los métodos `default`, `static` y `private` y resolviendo conflictos de herencia múltiple.
 4. **Polimorfismo:** Interiorizamos el poder de la ligadura dinámica (*late binding*), el tratamiento uniforme de objetos heterogéneos y la conversión segura mediante *Pattern Matching for instanceof*.
 5. **Programación Funcional y Lambdas:** Simplificamos el código eliminando la verbosidad de las clases anónimas con interfaces funcionales (`@FunctionalInterface`), expresiones lambda (`->`), referencias a métodos (`::`) y el paquete estándar `java.util.function`.
 
@@ -1849,10 +1818,12 @@ Esta unidad cubre de forma exhaustiva los **Resultados de Aprendizaje 4 y 7** co
 
 ## 12. 📝 Boletines de Ejercicios y Retos Prácticos
 
-Pon a prueba los conocimientos adquiridos a través de los cinco boletines de la unidad:
+Pon a prueba los conocimientos adquiridos a través de la batería completa de 5 boletines de la unidad:
 
-* **[Boletín 5.1: Nivel Inicial — Ejercicios Propuestos](./boletin-05-inicial):** 12 ejercicios fundamentales de composición segura, refactorización de herencia errónea, `super(...)`, clases abstractas, interfaces y lambdas básicas.
-* **[Boletín 5.1 Resuelto: Soluciones Comentadas](./boletin-05-inicial-resuelto):** Código fuente completo, probado y explicado paso a paso de los 12 ejercicios iniciales.
-* **[Boletín 5.2: Nivel Intermedio — Ejercicios Propuestos](./boletin-05-intermedio):** 12 problemas arquitectónicos de jerarquías multinivel, composición vs. agregación, contratos de interfaces con métodos `default`, clases anidadas y composición de lambdas.
-* **[Boletín 5.2 Resuelto: Soluciones Comentadas](./boletin-05-intermedio-resuelto):** Soluciones comentadas y patrones de diseño aplicados para el nivel intermedio.
-* **[Boletín 5.3: Retos Avanzados y Programación Competitiva](./boletin-05-extras):** 8 grandes retos de ingeniería de software (análisis de riesgos inmutables, tienda de mascotas, red logística, sistema clínico veterinario SOFTVETClinic, simulador de vuelo, pasarela sellada funcional, motor de descuentos y simulador RPG táctico por turnos).
+| Recurso | Nivel / Enfoque | Descripción |
+| :--- | :--- | :--- |
+| [📝 **Boletín 5.1: Nivel Inicial**](/ProgramacionDAM/ud05/boletin-05-inicial/) | Básico / Consolidación | 12 ejercicios fundamentales de composición segura, refactorización de herencia errónea, `super(...)`, clases abstractas, interfaces modernas (`default`/`static`/`private`) y lambdas básicas. |
+| [✅ **Boletín 5.1: Inicial Resuelto**](/ProgramacionDAM/ud05/boletin-05-inicial-resuelto/) | Soluciones Comentadas | Código fuente completo, compilado en Java 25 LTS y explicado paso a paso de los 12 ejercicios iniciales. |
+| [🚀 **Boletín 5.2: Nivel Intermedio**](/ProgramacionDAM/ud05/boletin-05-intermedio/) | Intermedio / Aplicado | 12 problemas arquitectónicos de agregación vs. composición, jerarquías multinivel, interfaces con métodos `default`, clases anidadas y composición de lambdas. |
+| [✅ **Boletín 5.2: Intermedio Resuelto**](/ProgramacionDAM/ud05/boletin-05-intermedio-resuelto/) | Soluciones Comentadas | Soluciones comentadas y patrones de diseño aplicados para los 12 ejercicios de nivel intermedio. |
+| [🏆 **Boletín 5.3: Retos Avanzados (Extras)**](/ProgramacionDAM/ud05/boletin-05-extras/) | Avanzado / Arquitectura | 8 grandes proyectos de ingeniería (análisis de riesgos inmutables, tienda de mascotas, red logística, SOFTVETClinic, simulador de vuelo, pasarela sellada, motor de promociones y RPG táctico) + retos de CodeWars y Acepta el Reto. |

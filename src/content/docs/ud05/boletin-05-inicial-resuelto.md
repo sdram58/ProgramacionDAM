@@ -810,62 +810,59 @@ public class Cuento {
 
 ---
 
-### Ejercicio 10: Ordenación Natural de Productos con `Comparable<Producto>` y `Arrays.sort`
+### Ejercicio 10: Interfaces Modernas (`default`, `static`, `private`) y Resolución de Conflictos
 
 ```java
-import java.util.Arrays;
+public class Ej10InterfacesModernas {
 
-public class Ej10ProductosComparable {
+    public interface Notificable {
+        String getDestinatario();
 
-    public static class Producto implements Comparable<Producto> {
-        private final String nombre;
-        private double precio;
-        private int stock;
-
-        public Producto(String nombre, double precio, int stock) {
-            this.nombre = nombre;
-            this.precio = Math.max(0.0, precio);
-            this.stock = Math.max(0, stock);
+        private String formatearCabecera(String canal) {
+            return "[" + canal + " -> " + getDestinatario() + "] ";
         }
 
-        public String getNombre() { return this.nombre; }
-        public double getPrecio() { return this.precio; }
-        public int getStock() { return this.stock; }
+        default String enviarResumen(String mensaje) {
+            return formatearCabecera("NOTIF") + mensaje;
+        }
 
-        @Override
-        public int compareTo(Producto otro) {
-            int cmpPrecio = Double.compare(this.precio, otro.precio);
-            if (cmpPrecio != 0) {
-                return cmpPrecio;
-            }
-            return this.nombre.compareToIgnoreCase(otro.nombre);
+        static boolean esMensajeValido(String mensaje) {
+            return mensaje != null && !mensaje.isBlank();
+        }
+    }
+
+    public interface Auditable {
+        default String enviarResumen(String mensaje) {
+            return "[AUDITORÍA] " + mensaje;
+        }
+    }
+
+    public static class ServicioAlertas implements Notificable, Auditable {
+        private final String email;
+
+        public ServicioAlertas(String email) {
+            this.email = email;
         }
 
         @Override
-        public String toString() {
-            return String.format("%s (%.2f € | %d uds)", this.nombre, this.precio, this.stock);
+        public String getDestinatario() {
+            return this.email;
+        }
+
+        // Resolución explícita del conflicto entre ambos métodos default
+        @Override
+        public String enviarResumen(String mensaje) {
+            return Notificable.super.enviarResumen(mensaje)
+                    + " | "
+                    + Auditable.super.enviarResumen(mensaje);
         }
     }
 
     public static void main(String[] args) {
-        Producto[] catalogo = {
-            new Producto("Teclado Mecánico", 65.00, 15),
-            new Producto("Ratón Óptico", 25.00, 30),
-            new Producto("Monitor 27\"", 210.00, 8),
-            new Producto("Alfombrilla XL", 25.00, 50),
-            new Producto("Auriculares USB", 49.90, 20)
-        };
-
-        System.out.println("=== Catálogo original ===");
-        for (Producto p : catalogo) {
-            System.out.println(" -> " + p);
-        }
-
-        Arrays.sort(catalogo);
-
-        System.out.println("\n=== Catálogo ordenado (precio ASC, desempate nombre) ===");
-        for (Producto p : catalogo) {
-            System.out.println(" -> " + p);
+        String aviso = "Copia de seguridad completada correctamente";
+        if (Notificable.esMensajeValido(aviso)) {
+            ServicioAlertas servicio = new ServicioAlertas("admin@dam.es");
+            System.out.println(servicio.enviarResumen(aviso));
         }
     }
 }
@@ -967,3 +964,9 @@ public class Ej12ReferenciasMetodos {
     }
 }
 ```
+
+---
+
+:::note[Volver a los enunciados]
+Puedes repasar los enunciados propuestos sin soluciones en el [Boletín 5.1: Ejercicios Iniciales](/ProgramacionDAM/ud05/boletin-05-inicial/).
+:::
