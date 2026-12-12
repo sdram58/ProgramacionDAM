@@ -37,7 +37,7 @@ Cuando analizamos las entidades de un dominio, es muy frecuente encontrar concep
 
 ### 1.2. Taxonomía de Relaciones entre Clases
 
-En la [Unidad 4 (§8.1)](/ProgramacionDAM/ud04/#81-el-principio-tiene-un-has-a-agregación-y-composición-simple) introdujimos las relaciones básicas *«tiene-un»* mediante atributos de tipo objeto. En esta unidad ampliamos ese modelo hasta las **cinco grandes formas** en que una clase `A` puede relacionarse con otra clase `B`:
+En la [Unidad 4 (apdo. 8.1)](/ProgramacionDAM/ud04/#81-el-principio-tiene-un-has-a-agregación-y-composición-simple) introdujimos las relaciones básicas *«tiene-un»* mediante atributos de tipo objeto. En esta unidad ampliamos ese modelo hasta las **cinco grandes formas** en que una clase `A` puede relacionarse con otra clase `B`:
 
 | Relación | Lema conceptual | Descripción técnica | Ejemplo en Java |
 | :--- | :--- | :--- | :--- |
@@ -105,7 +105,7 @@ En los extremos de las líneas de asociación, agregación y composición se ind
 
 ### 1.4. Asociación Unidireccional, Bidireccional y Relaciones `1..*` con Arrays
 
-En la [Unidad 4 (§8.2)](/ProgramacionDAM/ud04/#82-gestión-de-múltiples-objetos-arrays-de-objetos-como-atributo-de-clase) vimos cómo una clase contenedora puede gestionar múltiples objetos mediante un **array de objetos** junto con un contador de elementos activos. Al modelar asociaciones y relaciones *uno a muchos* (`1..*` o `0..*`), conviene distinguir también la **navegabilidad**:
+En la [Unidad 4 (apdo. 8.2)](/ProgramacionDAM/ud04/#82-gestión-de-múltiples-objetos-arrays-de-objetos-como-atributo-de-clase) vimos cómo una clase contenedora puede gestionar múltiples objetos mediante un **array de objetos** junto con un contador de elementos activos. Al modelar asociaciones y relaciones *uno a muchos* (`1..*` o `0..*`), conviene distinguir también la **navegabilidad**:
 
 * **Asociación unidireccional:** solo una de las dos clases guarda referencia a la otra (por ejemplo, `Cliente` conoce su `Direccion`, pero `Direccion` no necesita saber a qué `Cliente` pertenece).
 * **Asociación bidireccional:** ambas clases se conocen mutuamente (por ejemplo, un `Departamento` mantiene un array `Empleado[]` y cada `Empleado` guarda una referencia a su `Departamento`). Hay que mantener ambos lados sincronizados al dar de alta o baja un vínculo.
@@ -179,7 +179,7 @@ public class Punto2D {
 
 ### 2.1. Preservar los Modificadores de Acceso en Objetos Compuestos
 
-En la [Unidad 4 (§7.1)](/ProgramacionDAM/ud04/#71-clases-inmutables-el-peligro-de-las-referencias-mutables-y-la-copia-defensiva) ya comprobamos cómo devolver o guardar directamente la referencia a un array mutable provoca fugas de privacidad (*privacy leaks*). En una relación de **composición fuerte** con objetos propios mutables (como nuestro `Punto2D` dentro de `Rectangulo`), el problema es exactamente el mismo:
+En la [Unidad 4 (apdo. 7.1)](/ProgramacionDAM/ud04/#71-clases-inmutables-el-peligro-de-las-referencias-mutables-y-la-copia-defensiva) ya comprobamos cómo devolver o guardar directamente la referencia a un array mutable provoca fugas de privacidad (*privacy leaks*). En una relación de **composición fuerte** con objetos propios mutables (como nuestro `Punto2D` dentro de `Rectangulo`), el problema es exactamente el mismo:
 
 * Si el **constructor** o el **setter** asigna `this.vertice = v;`, `Rectangulo` comparte su vértice con código externo.
 * Si el **getter** devuelve `return this.vertice;`, cualquiera puede ejecutar `rect.getVertice().setX(9999)` y alterar el estado privado del rectángulo saltándose sus validaciones.
@@ -278,7 +278,7 @@ class Empleado {
 
 #### B) El Método `clone()` de `Object` y la Interfaz `Cloneable`
 La superclase universal `Object` posee un método protegido `protected Object clone() throws CloneNotSupportedException` que realiza de fábrica una **copia superficial (*shallow copy*)** bit a bit del objeto. Para poder utilizarlo:
-1. La clase debe implementar la interfaz marcadora **`Cloneable`** (si no lo hace, `super.clone()` lanzará `CloneNotSupportedException`).
+1. La clase debe implementar la interfaz marcadora **`Cloneable`** (si no lo hace, `super.clone()` lanzará `CloneNotSupportedException`). Más adelante, en esta unidad vemos las interfaces.
 2. Debemos sobrescribir el método ampliando su visibilidad a **`public`**, concretando el tipo de retorno al de nuestra propia clase (retorno covariante) y, tras invocar a `(MiClase) super.clone()`, clonar explícitamente cada atributo mutable para transformar la copia superficial en **copia profunda**:
 
 ```java
@@ -393,7 +393,7 @@ public class Subclase extends Superclase {
 }
 ```
 
-* **Herencia simple en clases:** En Java una clase **solo puede extender a una única superclase directa** (no existe herencia múltiple de clases para evitar el *problema del diamante*).
+* **Herencia simple en clases:** En Java una clase **solo puede extender a una única superclase directa** (no existe herencia múltiple de clases para evitar el *problema del diamante. Una clase hereda de dos clases padre que a su vez heredan de la misma clase*).
 * **`java.lang.Object` como raíz universal:** Si al declarar una clase no escribimos `extends`, el compilador inserta implícitamente `extends Object`. Por tanto, todas las clases de Java forman un gran árbol genealógico cuya cúspide es `Object`:
 
 ```java
@@ -512,7 +512,7 @@ class Derivada extends Base {
 
 ### 3.2. No Confundir Herencia (`ES-UN`) con Composición (`TIENE-UN`)
 
-Un error de diseño muy común en principiantes consiste en utilizar `extends` simplemente para «ahorrarse escribir un método» aunque entre ambas clases no exista una relación conceptual de especialización.
+Un error de diseño muy común cuando empezamos a programar, consiste en utilizar `extends` simplemente para «ahorrarse escribir un método» aunque entre ambas clases no exista una relación conceptual de especialización.
 
 * **¿Una `Paloma` tiene el método `vuela()` y quieres crear un caza de combate `F35`?** Hacer `class F35 extends Paloma` para reutilizar `vuela()` es una aberración de diseño, porque un caza `F35` **no es un tipo de** `Paloma`.
 * **¿La clase `Motor` tiene `encender()` y quieres crear la clase `Coche`?**
@@ -542,7 +542,7 @@ class CocheBien {
 
 ### 3.3. Visibilidad `protected` y Acceso a Miembros Heredados
 
-En la [Unidad 4 (§3.1)](/ProgramacionDAM/ud04/#31-la-tabla-maestra-de-modificadores-de-acceso-en-java) vimos la tabla completa de los cuatro modificadores de acceso de Java (`private`, paquete, `protected` y `public`). Al trabajar con **herencia**, el matiz clave entre `private` y `protected` es:
+En la [Unidad 4 (apdo. 3.1)](/ProgramacionDAM/ud04/#31-la-tabla-maestra-de-modificadores-de-acceso-en-java) vimos la tabla completa de los cuatro modificadores de acceso de Java (`private`, paquete, `protected` y `public`). Al trabajar con **herencia**, el matiz clave entre `private` y `protected` es:
 
 * **Miembros `private` de la superclase:** la subclase los hereda en memoria como parte del objeto, pero **no puede acceder a ellos directamente por su nombre**; debe leerlos o modificarlos a través de getters/setters `public` o `protected` del padre.
 * **Miembros `protected` de la superclase:** son accesibles directamente desde cualquier subclase —**incluso si la subclase vive en un paquete distinto**—, manteniendo bloqueado el acceso para clases ajenas de otros paquetes. (Ojo: desde otro paquete, la subclase solo puede acceder al miembro `protected` sobre instancias de su propio tipo o subtipos, no sobre una referencia genérica de la superclase).
@@ -629,7 +629,7 @@ class Profesor extends Persona {
 
 ### 3.5. Bloqueo de Herencia con `final` y Clases Selladas (`sealed`)
 
-En la [Unidad 2 (§4.3)](/ProgramacionDAM/ud02/#43-constantes-con-la-palabra-clave-final) y la [Unidad 4 (§3.3 y §5.3)](/ProgramacionDAM/ud04/#33-atributos-inmutables-con-la-palabra-reservada-final) ya vimos el uso de `final` en variables locales, parámetros y atributos (constantes y referencias fijas). En el ámbito de la **herencia**, `final` incorpora dos usos fundamentales para bloquear la extensión:
+En la [Unidad 2 (apdo. 4.3)](/ProgramacionDAM/ud02/#43-constantes-con-la-palabra-clave-final) y la [Unidad 4 (apdo. 3.3 y apdo. 5.3)](/ProgramacionDAM/ud04/#33-atributos-inmutables-con-la-palabra-reservada-final) ya vimos el uso de `final` en variables locales, parámetros y atributos (constantes y referencias fijas). En el ámbito de la **herencia**, `final` incorpora dos usos fundamentales para bloquear la extensión:
 
 | Contexto de `final` en Herencia | Sintaxis de ejemplo | Efecto exacto |
 | :--- | :--- | :--- |
@@ -651,7 +651,7 @@ public non-sealed class Triangulo extends FiguraSellada { } // Reabre su rama a 
 
 ### 3.6. Limpieza de Recursos en Jerarquías (`AutoCloseable` y `Cleaner`)
 
-Como ya vimos en la [Unidad 3 (§2.4)](/ProgramacionDAM/ud03/#24-la-sentencia-moderna-try-with-resources-java-7) y la [Unidad 4 (§4.6)](/ProgramacionDAM/ud04/#46-destrucción-de-objetos-y-el-recolector-de-basura-garbage-collector), el antiguo método `finalize()` de `Object` está obsoleto y **no debe sobrescribirse**: cualquier clase que gestione recursos externos (ficheros, sockets, conexiones) debe implementar **`AutoCloseable`** y usarse con `try-with-resources`.
+Como ya vimos en la [Unidad 3 (apdo. 2.4)](/ProgramacionDAM/ud03/#24-la-sentencia-moderna-try-with-resources-java-7) y la [Unidad 4 (apdo. 4.6)](/ProgramacionDAM/ud04/#46-destrucción-de-objetos-y-el-recolector-de-basura-garbage-collector), el antiguo método `finalize()` de `Object` está obsoleto y **no debe sobrescribirse**: cualquier clase que gestione recursos externos (ficheros, sockets, conexiones) debe implementar **`AutoCloseable`** y usarse con `try-with-resources`.
 
 * **Red de seguridad adicional (`java.lang.ref.Cleaner`, desde Java 9):** si una biblioteca necesita registrar una acción de limpieza en segundo plano por si el programador olvida cerrar el recurso, utiliza `Cleaner.create()` registrando una tarea que no mantenga referencia al objeto original.
 
@@ -895,7 +895,7 @@ Esta es una de las decisiones de diseño más importantes en POO:
 | **Estado (Atributos)** | Puede tener atributos de instancia mutables (`private`, `protected`) y constructores. | **No tiene estado de instancia** ni constructores; solo constantes `public static final`. |
 | **Relación entre clases** | Solo agrupa clases de la **misma familia jerárquica**. | Une clases de **familias totalmente distintas** (ej. un `Coche` y una `Motosierra` implementan `Arrancable`, o un `Avion` y un `Gorrion` implementan `Volador`). |
 
-Observa cómo se combinan magistralmente en el diseño clásico del reino animal (`Pato`, `Tiburon`, `Gorrion` y `Mono`): todos **SON** un `Animal` (clase abstracta con atributo `nombre` y método abstracto `come`), pero solo algunos **PUEDEN** volar (`interface Volador`) y solo algunos **PUEDEN** nadar (`interface Nadador`):
+Observa cómo se combinan en el diseño clásico del reino animal (`Pato`, `Tiburon`, `Gorrion` y `Mono`): todos **SON** un `Animal` (clase abstracta con atributo `nombre` y método abstracto `come`), pero solo algunos **PUEDEN** volar (`interface Volador`) y solo algunos **PUEDEN** nadar (`interface Nadador`):
 
 ```java
 public abstract class Animal {
@@ -965,7 +965,50 @@ class GeneradorEstrellas implements Leible {
 ```
 
 2. **Métodos estáticos en interfaces (`static`):** permiten incluir métodos de utilidad o factoría directamente dentro de la interfaz (por ejemplo, `Validador.noVacio(texto)`) sin tener que crear clases auxiliares aparte. Se invocan siempre con el nombre de la interfaz (`NombreInterfaz.metodoEstatico(...)`) y **no se heredan** en las clases implementadoras.
+```java
+public interface CalculadoraImpuestos {
+    double calcular(double base);
+
+    // Método estático en la interfaz: pertenece a la interfaz, no a una instancia
+    static double aplicarIva(double importe, double porcentajeIva) {
+        return importe + (importe * (porcentajeIva / 100.0));
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        // Se llama directamente desde el nombre de la interfaz, sin instanciar nada
+        double totalConIva = CalculadoraImpuestos.aplicarIva(100.0, 21.0);
+        System.out.println(totalConIva); // 121.0
+    }
+}
+
+```
 3. **Métodos privados en interfaces (`private`, desde Java 9):** permiten extraer código común reutilizado por varios métodos `default` dentro de la misma interfaz sin exponerlo como público.
+```java
+public interface Notificador {
+
+    default void enviarEmail(String destinatario, String mensaje) {
+        String mensajeFormateado = formatearMensaje("EMAIL", destinatario, mensaje);
+        System.out.println(mensajeFormateado);
+    }
+
+    default void enviarSms(String destinatario, String mensaje) {
+        String mensajeFormateado = formatearMensaje("SMS", destinatario, mensaje);
+        System.out.println(mensajeFormateado);
+    }
+
+    // Método privado: reutiliza lógica común sin exponerla fuera de la interfaz
+    private String formatearMensaje(String canal, String destinatario, String mensaje) {
+        return "[" + canal + "] Para: " + destinatario + " -> " + mensaje.trim();
+    }
+}
+
+public class ServicioAlertas implements Notificador {
+    // Hereda enviarEmail() y enviarSms(), pero NO tiene acceso a formatearMensaje()
+}
+
+```
 
 #### Resolución de Conflictos en Herencia Múltiple de Métodos `default`
 Si una clase implementa **dos interfaces que declaran un método `default` con exactamente la misma firma**, el compilador detecta la ambigüedad y exige que la clase sobrescriba el método. Dentro de la sobrescritura podemos elegir qué implementación heredar mediante **`NombreInterfaz.super.metodo()`**:
@@ -1176,7 +1219,29 @@ for (Seleccionable miembro : expedicion) {
         f.concederEntrevista();
     }
 }
+//********************************************************
+// Con Pattern matching se simplifica el código
+//********************************************************
+Seleccionable[] expedicion = {
+    new Entrenador("Luis de la Fuente", 63, "RFEF-01"),
+    new Futbolista("Lamine Yamal", 18, 19, "Extremo"),
+    new Futbolista("Rodri Hernández", 29, 16, "Mediocentro")
+};
+
+for (Seleccionable miembro : expedicion) {
+    miembro.entrenar(); // Polimorfismo puro (ligadura dinámica)
+
+    // Pattern Matching para instanceof en ambos casos
+    if (miembro instanceof Entrenador mister) { //Si es cierto (instance of) mister ya es de la clase Entrenador
+        mister.planificarEntrenamiento();
+    } else if (miembro instanceof Futbolista f) { //Si es cierto (instance of) f ya es de la clase Futbolista
+        f.concederEntrevista();
+    }
+}
+
 ```
+
+
 
 > **🔍 Diferencia entre `instanceof` y `getClass()`:**
 > * `obj instanceof Padre` devuelve **`true`** tanto si `obj` es una instancia directa de `Padre` como si es instancia de **cualquier subclase hija** (`Hija`, `Nieta`) o implementa esa interfaz.
@@ -1360,6 +1425,50 @@ Es una clase con nombre declarada **dentro del cuerpo de un método** (como si f
 * No puede llevar modificadores de acceso (`public`, `private`, `protected`) ni declararse `static`.
 * Puede acceder a los atributos de la clase externa y también a las **variables locales y parámetros del método**, siempre y cuando dichas variables sean **`final` o *efectivamente finales*** (es decir, que su valor no se modifique nunca después de inicializarse).
 
+```java
+public class ProcesadorPedidos {
+    private String moneda = "EUR"; // Atributo de la clase externa
+
+    public void procesarCompra(double precioBase) {
+        // Variable local efectivamente final (nunca cambia de valor después de asignarse)
+        double impuesto = 0.21;
+
+        // 1. Clase local: declarada dentro del método, sin 'public', 'private' ni 'static'
+        class CalculadoraLinea {
+            private int cantidad;
+
+            public CalculadoraLinea(int cantidad) {
+                this.cantidad = cantidad;
+            }
+
+            public void imprimirDetalle() {
+                // 2. Accede al parámetro 'precioBase' y a la variable local 'impuesto'
+                double total = (precioBase * cantidad) * (1 + impuesto);
+                
+                // 3. Accede también al atributo privado 'moneda' de la clase externa
+                System.out.println("Total (" + cantidad + " uds): " + total + " " + moneda);
+            }
+        }
+
+        // Solo se puede instanciar y usar dentro de este método
+        CalculadoraLinea linea1 = new CalculadoraLinea(2);
+        linea1.imprimirDetalle(); // Salida: Total (2 uds): 24.2 EUR
+
+        // Si intentaras hacer: impuesto = 0.10; aquí abajo, el código NO compilaría
+        // porque 'impuesto' dejaría de ser "efectivamente final".
+    }
+
+    public static void main(String[] args) {
+        ProcesadorPedidos procesador = new ProcesadorPedidos();
+        procesador.procesarCompra(10.0);
+        
+        // Error de compilación si intentas usar CalculadoraLinea aquí fuera:
+        // CalculadoraLinea c = ... -> No existe fuera de procesarCompra()
+    }
+}
+
+```
+
 ### 7.4. Clase Anónima (*Anonymous Inner Class*)
 
 Cuando necesitamos pasar a un método un objeto que implemente una interfaz (o extienda una clase) una sola vez, crear un fichero `.java` entero con nombre resulta tedioso. Una **clase anónima** nos permite **definir una clase sin nombre e instanciar un único objeto de ella en una misma expresión**:
@@ -1371,6 +1480,10 @@ new NombreInterfazOClase(argumentosConstructor) {
 ```
 
 Observa cómo pasamos de crear clases externas (`CondicionPar`, `CondicionMayorQue10`) a utilizar **clases anónimas** pasando un filtro `Predicate<Integer>` sobre un array de números (al compilar, el JDK genera los archivos `DemoClasesAnonimas$1.class` y `DemoClasesAnonimas$2.class`):
+
+:::note[`Predicate<T>`]
+En este caso particular, `Predicate<Integer>`, es una interfaz funcional estándar de Java (java.util.function.Predicate) que tiene un único método abstracto: `boolean test(T t)` o para nuestro caso `boolean test(Integer t)`.
+:::
 
 ```java
 import java.util.function.Predicate;
@@ -1452,7 +1565,7 @@ Para saber si una interfaz es funcional, cuenta únicamente sus métodos `abstra
 3. Los métodos abstractos cuya firma coincida exactamente con algún método público de **`java.lang.Object`** (como `boolean equals(Object)` o `String toString()`), ya que cualquier clase que implemente la interfaz heredará automáticamente una implementación válida desde `Object`.
 :::
 
-Anotar la interfaz con **`@FunctionalInterface`** (anotación estándar ya mencionada en la [Unidad 4 (§7.5)](/ProgramacionDAM/ud04/#75-anotaciones-en-java-interface-metadatos-para-el-compilador-y-tiempo-de-ejecución)) indica al compilador que verifique esta regla:
+Anotar la interfaz con **`@FunctionalInterface`** (anotación estándar ya mencionada en la [Unidad 4 (apdo. 7.5)](/ProgramacionDAM/ud04/#75-anotaciones-en-java-interface-metadatos-para-el-compilador-y-tiempo-de-ejecución)) indica al compilador que verifique esta regla:
 
 ```java
 @FunctionalInterface
