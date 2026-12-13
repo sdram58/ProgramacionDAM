@@ -38,6 +38,18 @@ La **Programación Funcional** es un subparadigma de la programación declarativ
 * **Inmutabilidad (*Immutability*):** en lugar de modificar una lista existente desordenándola o borrando elementos in situ, las operaciones funcionales generan un nuevo flujo o una nueva colección con el resultado transformado, dejando intacta la fuente original.
 * **Composición de funciones:** el resultado de una función `g(x)` se conecta directamente como entrada de la siguiente función `f(g(x))` formando una tubería de transformación (*pipeline*).
 * **Evitación del estado compartido mutable:** al no haber variables externas modificadas a la vez por distintas funciones, el código puede ejecutarse en paralelo en varios núcleos de CPU sin condiciones de carrera.
+* **Transparencia referencial:** una expresión es referencialmente transparente si puede sustituirse en cualquier punto del programa por el valor que devuelve sin alterar el comportamiento del sistema (requiere funciones puras + objetos inmutables).
+* ***Currying* (Aplicación parcial de funciones):** técnica que transforma una función de varios argumentos `f(a, b)` en una cadena de funciones de un único argumento `a -> (b -> resultado)`, permitiendo fijar parámetros conocidos y reutilizar la función resultante:
+  ```java
+  import java.util.function.Function;
+
+  Function<Double, Function<Double, Double>> generadorPeso =
+          gravedad -> (masa -> masa * gravedad);
+
+  Function<Double, Double> pesoEnLaTierra = generadorPeso.apply(9.81);
+  Function<Double, Double> pesoEnMarte    = generadorPeso.apply(3.72);
+  System.out.println("60 kg en la Tierra: " + pesoEnLaTierra.apply(60.0) + " N");
+  ```
 
 :::note[Lenguajes Multiparadigma y Sistemas de Tipos en la Industria]
 Hoy en día la mayoría de los lenguajes líderes (**Java, Python, C#, Kotlin, JavaScript, PHP**) son **multiparadigma**: combinan la Programación Orientada a Objetos con la Programación Funcional e Imperativa para aplicar el mejor enfoque a cada problema. Al compararlos, recuerda las dos dimensiones del **sistema de tipos**:
@@ -45,7 +57,39 @@ Hoy en día la mayoría de los lenguajes líderes (**Java, Python, C#, Kotlin, J
 * **Estático vs. Dinámico:** en el **tipado estático** (**Java, C#, C++, Haskell**) los tipos se asocian a las variables y se verifican en **tiempo de compilación**; en el **tipado dinámico** (**Python, JavaScript, Ruby**) los tipos se asocian a los valores en **tiempo de ejecución**. Así, **Java es un lenguaje de tipado fuerte y estático**, mientras que **Python es de tipado fuerte y dinámico**.
 :::
 
-### 1.2. Nuestro Dominio de Ejemplo: El Menú de un Catering (`Plato`)
+### 1.2. El Paquete `java.util.function`, Especializaciones Primitivas y Composición Funcional
+
+Para no tener que declarar una interfaz funcional nueva en cada operación, la API Stream se apoya en el catálogo estándar del paquete **`java.util.function`**:
+
+| Interfaz Funcional | Método Abstracto | Descriptor de Función | Propósito principal | Especializaciones Primitivas (Evitan *Autoboxing*) |
+| :--- | :--- | :--- | :--- | :--- |
+| **`Predicate<T>`** | `boolean test(T t)` | `T -> boolean` | Evaluar una condición o filtro booleano sobre `T` (`filter`). | `IntPredicate`, `LongPredicate`, `DoublePredicate` |
+| **`Consumer<T>`** | `void accept(T t)` | `T -> void` | Consumir un objeto `T` sin devolver nada (`forEach`). | `IntConsumer`, `LongConsumer`, `DoubleConsumer` |
+| **`Function<T, R>`** | `R apply(T t)` | `T -> R` | Transformar (mapear) un dato de tipo `T` en otro `R` (`map`). | `IntFunction<R>`, `ToIntFunction<T>`, `IntToDoubleFunction`... |
+| **`Supplier<T>`** | `T get()` | `() -> T` | Proveedor o factoría que genera un dato `T` (`generate`). | `BooleanSupplier`, `IntSupplier`, `LongSupplier`, `DoubleSupplier` |
+| **`UnaryOperator<T>`** | `T apply(T t)` | `T -> T` | `Function<T, T>` donde entrada y salida son del mismo tipo. | `IntUnaryOperator`, `LongUnaryOperator`, `DoubleUnaryOperator` |
+| **`BinaryOperator<T>`** | `T apply(T a, T b)` | `(T, T) -> T` | Combina dos valores `T` y devuelve otro `T` (`reduce`). | `IntBinaryOperator`, `LongBinaryOperator`, `DoubleBinaryOperator` |
+| **`BiPredicate<L, R>`** | `boolean test(L l, R r)` | `(L, R) -> boolean` | Condición booleana sobre dos argumentos. | — |
+| **`BiConsumer<T, U>`** | `void accept(T t, U u)` | `(T, U) -> void` | Consume una pareja de datos (ej. clave y valor de un mapa). | `ObjIntConsumer<T>`, `ObjLongConsumer<T>`, `ObjDoubleConsumer<T>` |
+| **`BiFunction<T, U, R>`** | `R apply(T t, U u)` | `(T, U) -> R` | Transforma dos argumentos `T` y `U` en un resultado `R`. | `ToIntBiFunction<T, U>`, `ToDoubleBiFunction<T, U>`... |
+
+* **¿Por qué existen las especializaciones primitivas (`IntPredicate`, `DoubleConsumer`...)?** Porque los genéricos `<T>` solo admiten tipos de referencia (`Integer`, `Double`), lo que obliga a realizar *autoboxing* en el `Heap`. Con `IntPredicate` (`boolean test(int valor)`) operamos directamente con el primitivo `int`.
+* **Composición de Predicados (`and()`, `or()`, `negate()`) y Funciones (`andThen()`, `compose()`):**
+  * `f.andThen(g)` aplica primero `f` y luego `g` → `g(f(x))`.
+  * `f.compose(g)` aplica primero `g` y luego `f` → `f(g(x))`.
+
+```java
+Predicate<Integer> esPar = n -> n % 2 == 0;
+Predicate<Integer> mayorQue10 = n -> n > 10;
+Predicate<Integer> parYMayorQue10 = esPar.and(mayorQue10);
+
+Function<Integer, Integer> f = x -> x + 1;
+Function<Integer, Integer> g = x -> x * 2;
+System.out.println(f.andThen(g).apply(1)); // (1 + 1) * 2 = 4
+System.out.println(f.compose(g).apply(1)); // (1 * 2) + 1 = 3
+```
+
+### 1.3. Nuestro Dominio de Ejemplo: El Menú de un Catering (`Plato`)
 
 Para comprobar de un vistazo la elegancia de la API Stream, definamos la clase inmutable `Plato` que nos acompañará a lo largo de la unidad:
 
@@ -122,7 +166,7 @@ List<String> nombresStream = Plato.MENU.stream() // O .parallelStream() para mul
 // Resultado: [fruta de temporada, trucha, arroz]
 ```
 
-### 1.3. ¿Qué es Exactamente un `Stream<T>` y En Qué se Diferencia de una Colección?
+### 1.4. ¿Qué es Exactamente un `Stream<T>` y En Qué se Diferencia de una Colección?
 
 Un **Stream (`Stream<T>`)** es una **secuencia de elementos provenientes de un origen que soporta operaciones agregadas de procesamiento de datos**.
 
@@ -146,7 +190,7 @@ flujo.forEach(System.out::println); // ❌ Lanza IllegalStateException en ejecuc
 Si necesitas hacer dos consultas distintas, llama de nuevo a `Plato.MENU.stream()`, que es una operación ligerísima.
 :::
 
-### 1.4. Anatomía de un Pipeline: Origen, Operaciones Intermedias y Operación Terminal
+### 1.5. Anatomía de un Pipeline: Origen, Operaciones Intermedias y Operación Terminal
 
 Todo procesamiento con Streams sigue una arquitectura en **tres etapas** conectadas en cadena (*pipeline*):
 

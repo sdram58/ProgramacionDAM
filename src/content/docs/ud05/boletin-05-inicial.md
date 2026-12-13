@@ -1,21 +1,9 @@
 ---
-title: "Boletín 5.1: Ejercicios Iniciales — Composición, Herencia, Interfaces y Lambdas Básicas"
-description: "12 ejercicios propuestos paso a paso sobre composición segura, constructores de copia, herencia con super, clases abstractas, interfaces, polimorfismo y expresiones lambda en Java 25 LTS."
-draft: true
-prev: false
-next: false
-sidebar:
-  order: 1
-  badge:
-    text: "Inicial"
-    variant: "tip"
+title: "Boletín 5.1: Ejercicios Iniciales — Composición, Herencia, Interfaces y Clases Anidadas"
+description: "13 ejercicios propuestos paso a paso sobre composición segura, constructores de copia, herencia con super, clases abstractas, interfaces, polimorfismo, jerarquías selladas y clases anidadas en Java 25 LTS."
 ---
 
-En este primer boletín práctico de la **Unidad 5: Programación orientada a objetos avanzada** pondrás en práctica los pilares del diseño multiclase: la protección del encapsulamiento en objetos compuestos, la herencia con `extends` y `super`, las clases abstractas, las interfaces, el polimorfismo con `instanceof` y tus primeras expresiones lambda.
-
-:::tip[Consejo de Desarrollo con IntelliJ IDEA]
-Aprovecha los atajos de productividad de IntelliJ IDEA para POO avanzada: **`Ctrl + I`** para implementar los métodos abstractos de una interfaz o clase abstracta, **`Ctrl + O`** para sobrescribir métodos con `@Override`, **`Ctrl + H`** para inspeccionar la jerarquía de tipos y **`Alt + Enter`** sobre una clase anónima para transformarla en expresión lambda o referencia a método (`::`).
-:::
+En este primer boletín práctico de la **Unidad 5: Programación orientada a objetos avanzada** pondrás en práctica los pilares del diseño multiclase: la protección del encapsulamiento en objetos compuestos, la herencia con `extends` y `super`, las clases abstractas, las interfaces, el polimorfismo con `instanceof`, las jerarquías selladas (`sealed`) y las clases anidadas.
 
 ---
 
@@ -180,40 +168,38 @@ class Alumno {
 
 ---
 
-### Ejercicio 11: Auditoría de Interfaces Funcionales y Expresiones Lambda
+### Ejercicio 11: Jerarquías Selladas (`sealed`, `permits`, `non-sealed`) y Bloqueo con `final`
 
-1. Razona cuáles de las siguientes interfaces del bloque A son **interfaces funcionales** válidas (es decir, compilarían si les añadimos `@FunctionalInterface`):
-   ```java
-   public interface Adder { int add(int a, int b); }
-   public interface SmartAdder extends Adder { int add(double a, double b); }
-   public interface Nada { }
-   ```
-2. Examina ahora las dos interfaces del bloque B:
-   ```java
-   interface I1 {
-       void carga(int kg);
-       default boolean cabeMas() { return true; }
-   }
-
-   interface I2 {
-       int maximo(int n1, int n2);
-       String toString();
-   }
-   ```
-   Justifica por qué **ambas (`I1` e `I2`) sí son interfaces funcionales** a pesar de tener dos métodos declarados cada una, e impleméntalas en una clase ejecutable utilizando **expresiones lambda**.
+1. Declara una clase abstracta sellada `public abstract sealed class Envio permits EnvioEstandar, EnvioUrgente, EnvioInternacional` con un atributo `protected final String codigo`, un constructor y el método abstracto `public abstract double calcularCoste(double pesoKg);`.
+2. Implementa las tres subclases permitidas aplicando las reglas de herencia sellada de Java 25 LTS:
+   - `public final class EnvioEstandar extends Envio`: tarifa fija de `3.50 € + 1.20 € * pesoKg`. Al ser `final`, nadie podrá heredar de ella.
+   - `public final class EnvioUrgente extends Envio`: añade un método `public final String getPrioridad()` que devuelva `"24H"` (bloqueado frente a sobrescrituras) y calcula `7.00 € + 2.50 € * pesoKg`.
+   - `public non-sealed class EnvioInternacional extends Envio`: añade el atributo `protected String pais` y calcula `15.00 € + 4.00 € * pesoKg`. Al ser `non-sealed`, reabre la jerarquía para permitir subclases como `EnvioAduanero extends EnvioInternacional`.
+3. En el `main`, crea un array polimórfico `Envio[]` con los cuatro tipos y muestra el coste de cada uno para `3.0 kg`.
 
 ---
 
-### Ejercicio 12: Transformación de Lambdas a Referencias a Métodos y Constructores (`::`)
+### Ejercicio 12: Clases Anidadas Estáticas (`static class`) y Clases Locales
 
-Escribe un programa en Java que demuestre la equivalencia entre expresiones lambda y **referencias a métodos/constructores (`::`)** para los siguientes casos:
-1. Convertir una cadena a entero con `Function<String, Integer>`: de `(String s) -> Integer.parseInt(s)` a referencia a método estático.
-2. Comprobar si una cadena contiene una subcadena con `BiPredicate<String, String>`: de `(texto, sub) -> texto.contains(sub)` a referencia a método de instancia de un tipo arbitrario.
-3. Ordenar un array de cadenas `String[]` ignorando mayúsculas/minúsculas con `Arrays.sort`: de `(s1, s2) -> s1.compareToIgnoreCase(s2)` a `String::compareToIgnoreCase`.
-4. Instanciar objetos `Fruta` mediante referencias a constructores (`Fruta::new`) usando:
-   - `Supplier<Fruta>` (constructor vacío).
-   - `Function<Integer, Fruta>` (constructor con peso).
-   - `BiFunction<String, Integer, Fruta>` (constructor con color y peso).
+1. Crea la clase `PedidoSimple` con atributo `private final String cliente`.
+2. Declara dentro de ella una **clase anidada estática privada** `private static class ValidadorCliente` con el método `static boolean esValido(String nombre)` (comprueba que no sea `null` ni esté en blanco). Úsala en el constructor de `PedidoSimple` para lanzar `IllegalArgumentException` si el cliente es inválido.
+3. Declara también una **clase anidada estática pública** `public static class Resumen` con atributos `final String cliente` y `final double total`, instanciándola desde el `main` mediante `new PedidoSimple.Resumen(...)`.
+4. Añade en `PedidoSimple` un método `public void imprimirTicket(double importeBase)` que declare en su interior una **clase interna local** `class FormateadorTicket` que acceda tanto al atributo `cliente` de la clase externa como a una variable local efectivamente final `double iva = 0.21` del método.
+
+---
+
+### Ejercicio 13: Múltiples Interfaces y Constantes de Interfaz (`Conectable` y `Actualizable` — Apdo. 5.1)
+
+1. Declara la interfaz `Conectable` con:
+   - Una constante `int PUERTO_DEFECTO = 8080;` (recuerda que en una interfaz es implícitamente `public static final`).
+   - Dos métodos `void conectar(String red)` y `void desconectar()`.
+2. Declara una segunda interfaz `Actualizable` con el método `void instalarActualizacion(String version)`.
+3. Crea una clase base `DispositivoBase` con atributo `protected final String nombre` y constructor.
+4. Crea la clase `AltavozInteligente extends DispositivoBase implements Conectable, Actualizable`:
+   - Añade un atributo `private String versionFirmware`.
+   - Implementa obligatoriamente como `public` todos los métodos de ambas interfaces.
+   - En `conectar(String red)`, muestra el puerto utilizando `Conectable.PUERTO_DEFECTO`.
+5. En el `main`, instancia un `AltavozInteligente`, invoca sus métodos a través de referencias de tipo `Conectable` y `Actualizable` (polimorfismo de interfaces) y muestra la constante `Conectable.PUERTO_DEFECTO`.
 
 ---
 

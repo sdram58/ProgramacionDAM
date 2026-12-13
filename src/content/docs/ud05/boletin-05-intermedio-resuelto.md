@@ -1,17 +1,9 @@
 ---
 title: "Solucionario 5.2: Ejercicios Intermedios Resueltos"
-description: "Soluciones completas y comentadas de los 12 ejercicios intermedios de la Unidad 5 (POO Avanzada) en Java 25 LTS."
-draft: true
-prev: false
-next: false
-sidebar:
-  order: 4
-  badge:
-    text: "Solucionario Intermedio"
-    variant: "success"
+description: "Soluciones completas y comentadas de los 13 ejercicios intermedios de la Unidad 5 (POO Avanzada) en Java 25 LTS."
 ---
 
-A continuación se presentan las soluciones íntegras, comentadas y ejecutables de los **12 ejercicios** del [Boletín 5.2 Intermedio](/ProgramacionDAM/ud05/boletin-05-intermedio/).
+A continuación se presentan las soluciones íntegras, comentadas y ejecutables de los **13 ejercicios** del [Boletín 5.2 Intermedio](/ProgramacionDAM/ud05/boletin-05-intermedio/).
 
 ---
 
@@ -706,70 +698,69 @@ public abstract class Punto2D {
 
 ---
 
-### Ejercicio 7: Las 5 Evoluciones de una Interfaz Funcional (`FiltroNombre`, de Clase Externa a Lambda)
+### Ejercicio 7: Clases Internas de Instancia (`Libro.Capitulo`) y Clases Locales
 
 ```java
-public class Ej07EvolucionFiltroNombre {
+public class Ej07ClasesInternasLibro {
 
-    // Enfoque B: Clase estática anidada dentro de la clase principal
-    private static class FiltroAnidadoEstatico implements FiltroNombre {
-        @Override
-        public boolean aceptar(String nombre) {
-            return nombre.endsWith(".md") || nombre.endsWith(".java");
+    public static class Libro {
+        private final String titulo;
+        private final Capitulo[] capitulos;
+        private int numCapitulos;
+
+        public Libro(String titulo, int maxCapitulos) {
+            this.titulo = titulo;
+            this.capitulos = new Capitulo[Math.max(1, maxCapitulos)];
+            this.numCapitulos = 0;
         }
-    }
 
-    private static void mostrarFiltrados(String titulo, String[] nombres, FiltroNombre filtro) {
-        System.out.print(titulo + ": ");
-        for (String nombre : nombres) {
-            if (filtro.aceptar(nombre)) {
-                System.out.print(nombre + " ");
+        // Clase interna no estática: ligada a una instancia concreta de Libro
+        public class Capitulo {
+            private final String nombre;
+            private final int paginas;
+
+            public Capitulo(String nombre, int paginas) {
+                this.nombre = nombre;
+                this.paginas = paginas;
+            }
+
+            @Override
+            public String toString() {
+                // Accede directamente al atributo privado 'titulo' del Libro contenedor
+                return String.format("[%s] %s (%d págs.)", titulo, this.nombre, this.paginas);
             }
         }
-        System.out.println();
+
+        public boolean anadirCapitulo(String nombre, int paginas) {
+            if (this.numCapitulos >= this.capitulos.length) return false;
+            this.capitulos[this.numCapitulos++] = this.new Capitulo(nombre, paginas);
+            return true;
+        }
+
+        public void imprimirIndice(String formato) {
+            // Clase interna local dentro del método
+            class FormateadorIndice {
+                public void mostrar() {
+                    System.out.println("=== ÍNDICE (" + formato + "): " + titulo + " ===");
+                    for (int i = 0; i < numCapitulos; i++) {
+                        System.out.println("  " + (i + 1) + ". " + capitulos[i]);
+                    }
+                }
+            }
+            new FormateadorIndice().mostrar();
+        }
     }
 
     public static void main(String[] args) {
-        String[] archivos = {"README.md", "Main.java", "datos.csv", "Apuntes.md", "Test.java", "config.json"};
+        Libro libro = new Libro("Java 25 LTS a Fondo", 10);
+        libro.anadirCapitulo("Composición Segura", 32);
+        libro.anadirCapitulo("Herencia y Polimorfismo", 48);
 
-        // 1. Enfoque A: Clase externa
-        mostrarFiltrados("A (Externa)", archivos, new FiltroClaseExterna());
+        // Instanciación externa de una clase interna de instancia con objeto.new
+        Libro.Capitulo apendice = libro.new Capitulo("Apéndice UML", 16);
+        System.out.println("Capítulo suelto: " + apendice);
 
-        // 2. Enfoque B: Clase estática anidada
-        mostrarFiltrados("B (Estática)", archivos, new FiltroAnidadoEstatico());
-
-        // 3. Enfoque C: Clase interna local dentro de main
-        class FiltroLocal implements FiltroNombre {
-            @Override
-            public boolean aceptar(String nombre) {
-                return nombre.endsWith(".md") || nombre.endsWith(".java");
-            }
-        }
-        mostrarFiltrados("C (Local)", archivos, new FiltroLocal());
-
-        // 4. Enfoque D: Clase anónima
-        mostrarFiltrados("D (Anónima)", archivos, new FiltroNombre() {
-            @Override
-            public boolean aceptar(String nombre) {
-                return nombre.endsWith(".md") || nombre.endsWith(".java");
-            }
-        });
-
-        // 5. Enfoque E: Expresión Lambda
-        mostrarFiltrados("E (Lambda)", archivos, n -> n.endsWith(".md") || n.endsWith(".java"));
-    }
-}
-
-@FunctionalInterface
-interface FiltroNombre {
-    boolean aceptar(String nombre);
-}
-
-// Enfoque A: Clase independiente de nivel superior
-class FiltroClaseExterna implements FiltroNombre {
-    @Override
-    public boolean aceptar(String nombre) {
-        return nombre.endsWith(".md") || nombre.endsWith(".java");
+        libro.imprimirIndice("PDF");
     }
 }
 ```
@@ -1230,86 +1221,199 @@ public class Ej11LaGranja {
 
 ---
 
-### Ejercicio 12: Funciones de Orden Superior y Composición de Expresiones Lambda
+### Ejercicio 12: Asociación Bidireccional Sincronizada (`Curso` ↔ `Estudiante`) y Jerarquía Sellada de Calificación
 
 ```java
-import java.util.Arrays;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Predicate;
+public class Ej12BidireccionalYSellada {
 
-public class Ej12ComposicionLambdas {
+    public static class Estudiante {
+        private final String nombre;
+        private Curso cursoActual;
 
-    public record Articulo(String nombre, String categoria, double precio, int stock) {}
+        public Estudiante(String nombre) {
+            this.nombre = nombre;
+        }
 
-    public static Articulo[] filtrar(Articulo[] catalogo, Predicate<Articulo> predicado) {
-        Articulo[] temporal = new Articulo[catalogo.length];
-        int n = 0;
-        for (Articulo elem : catalogo) {
-            if (predicado.test(elem)) {
-                temporal[n++] = elem;
+        public String getNombre() { return this.nombre; }
+        public Curso getCursoActual() { return this.cursoActual; }
+
+        void asignarCurso(Curso curso) {
+            this.cursoActual = curso;
+        }
+    }
+
+    public static class Curso {
+        private final String nombre;
+        private final Estudiante[] inscritos;
+        private int numInscritos = 0;
+
+        public Curso(String nombre, int capacidad) {
+            this.nombre = nombre;
+            this.inscritos = new Estudiante[Math.max(1, capacidad)];
+        }
+
+        public String getNombre() { return this.nombre; }
+
+        public boolean matricular(Estudiante e) {
+            if (e == null || this.numInscritos >= this.inscritos.length) return false;
+            if (e.getCursoActual() == this) return true;
+
+            // Sincronización bidireccional: si tenía curso previo, se desvincula primero
+            if (e.getCursoActual() != null) {
+                e.getCursoActual().darDeBaja(e);
             }
+            this.inscritos[this.numInscritos++] = e;
+            e.asignarCurso(this);
+            return true;
         }
-        return Arrays.copyOf(temporal, n);
+
+        public boolean darDeBaja(Estudiante e) {
+            for (int i = 0; i < this.numInscritos; i++) {
+                if (this.inscritos[i] == e) {
+                    for (int j = i; j < this.numInscritos - 1; j++) {
+                        this.inscritos[j] = this.inscritos[j + 1];
+                    }
+                    this.inscritos[--this.numInscritos] = null;
+                    e.asignarCurso(null);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public void listar() {
+            System.out.print("Curso " + this.nombre + " (" + this.numInscritos + "): ");
+            for (int i = 0; i < this.numInscritos; i++) {
+                System.out.print(this.inscritos[i].getNombre() + (i < this.numInscritos - 1 ? ", " : ""));
+            }
+            System.out.println();
+        }
     }
 
-    public static String[] transformar(Articulo[] catalogo, Function<Articulo, String> funcion) {
-        String[] resultado = new String[catalogo.length];
-        for (int i = 0; i < catalogo.length; i++) {
-            resultado[i] = funcion.apply(catalogo[i]);
-        }
-        return resultado;
-    }
-
-    public static void consumir(Articulo[] catalogo, Consumer<Articulo> consumidor) {
-        for (Articulo elem : catalogo) {
-            consumidor.accept(elem);
-        }
-    }
+    // Jerarquía sellada para el acta de evaluación
+    public sealed interface ResultadoEvaluacion permits Aprobado, Suspenso, NoPresentado {}
+    public record Aprobado(double nota) implements ResultadoEvaluacion {}
+    public record Suspenso(double nota, String recuperacion) implements ResultadoEvaluacion {}
+    public record NoPresentado(String motivo) implements ResultadoEvaluacion {}
 
     public static void main(String[] args) {
-        Articulo[] catalogo = {
-            new Articulo("Portátil Pro", "Informática", 1200.0, 5),
-            new Articulo("Ratón USB", "Informática", 19.90, 40),
-            new Articulo("Monitor 4K", "Informática", 350.0, 0),
-            new Articulo("Tarjeta Gráfica", "Informática", 480.0, 3),
-            new Articulo("Silla Ergonómica", "Mobiliario", 210.0, 7)
+        Curso dam1 = new Curso("1º DAM", 30);
+        Curso daw1 = new Curso("1º DAW", 30);
+
+        Estudiante ana = new Estudiante("Ana");
+        Estudiante luis = new Estudiante("Luis");
+
+        dam1.matricular(ana);
+        dam1.matricular(luis);
+        dam1.listar();
+
+        // Luis cambia de curso: se actualiza automáticamente en 1º DAM y en 1º DAW
+        daw1.matricular(luis);
+        dam1.listar();
+        daw1.listar();
+        System.out.println("Curso actual de Luis: " + luis.getCursoActual().getNombre());
+
+        ResultadoEvaluacion[] actas = {
+            new Aprobado(8.5),
+            new Suspenso(4.2, "Junio"),
+            new NoPresentado("Baja médica")
         };
 
-        // 1. Composición de Predicados con .and()
-        Predicate<Articulo> esInformatica = a -> "Informática".equalsIgnoreCase(a.categoria());
-        Predicate<Articulo> masDe100Euros = a -> a.precio() > 100.0;
-        Predicate<Articulo> conStock      = a -> a.stock() > 0;
-
-        Articulo[] seleccionados = filtrar(catalogo, esInformatica.and(masDe100Euros).and(conStock));
-        System.out.println("1. Artículos de Informática > 100€ con stock:");
-        consumir(seleccionados, a -> System.out.println("   -> " + a));
-
-        String[] etiquetas = transformar(seleccionados, a -> a.nombre() + " (" + a.precio() + " €)");
-        System.out.println("   Etiquetas: " + Arrays.toString(etiquetas));
-
-        // 2. Composición de Funciones: andThen vs compose
-        Function<Double, Double> descontar10Euros = p -> p - 10.0;
-        Function<Double, Double> aplicarIVA21     = p -> p * 1.21;
-
-        double base = 100.0;
-        System.out.printf("%n2. Precio base %.2f€:%n", base);
-        System.out.printf("   descontar10.andThen(IVA): %.2f €%n", descontar10Euros.andThen(aplicarIVA21).apply(base));
-        System.out.printf("   descontar10.compose(IVA): %.2f €%n", descontar10Euros.compose(aplicarIVA21).apply(base));
-
-        // 3. Negación y disyunción de predicados + composición de transformaciones con referencia a método
-        Predicate<Articulo> fueraDeInformaticaOSinStock = esInformatica.negate().or(conStock.negate());
-        Articulo[] revisables = filtrar(catalogo, fueraDeInformaticaOSinStock);
-
-        Function<Articulo, String> nombreEnMayusculas =
-                ((Function<Articulo, String>) Articulo::nombre).andThen(String::toUpperCase);
-        String[] nombres = transformar(revisables, nombreEnMayusculas);
-
-        System.out.println("\n3. Artículos fuera de Informática o sin stock (en mayúsculas):");
-        Consumer<String> impresor = System.out::println;
-        for (String nombre : nombres) {
-            impresor.accept("   - " + nombre);
+        System.out.println("\n=== ACTAS FINALES ===");
+        for (ResultadoEvaluacion r : actas) {
+            if (r instanceof Aprobado a) {
+                System.out.printf("APROBADO con %.1f%n", a.nota());
+            } else if (r instanceof Suspenso s) {
+                System.out.printf("SUSPENSO (%.1f) -> Convocatoria: %s%n", s.nota(), s.recuperacion());
+            } else if (r instanceof NoPresentado np) {
+                System.out.printf("NO PRESENTADO (%s)%n", np.motivo());
+            }
         }
+    }
+}
+```
+
+---
+
+### Ejercicio 13: Herencia Múltiple entre Interfaces, Colisión de Firmas e Implementación en Superclase (Apdo. 5.2)
+
+```java
+public class Ej13HerenciaInterfaces {
+
+    public interface Leible {
+        String leer();
+        String getIdentificador();
+    }
+
+    public interface Escribible {
+        void escribir(String contenido);
+        String getIdentificador(); // Idéntica firma y retorno: sin conflicto
+    }
+
+    // Herencia múltiple entre interfaces mediante extends
+    public interface ArchivoEditable extends Leible, Escribible {
+        void guardar();
+    }
+
+    // La superclase implementa la interfaz; todas sus hijas la heredan automáticamente
+    public static abstract class RecursoBase implements ArchivoEditable {
+        protected final String ruta;
+        protected String contenido = "";
+
+        public RecursoBase(String ruta) {
+            this.ruta = ruta;
+        }
+
+        @Override
+        public String getIdentificador() {
+            return this.ruta;
+        }
+
+        @Override
+        public String leer() {
+            return this.contenido;
+        }
+    }
+
+    public static class DocumentoTexto extends RecursoBase {
+        private boolean guardado = true;
+
+        public DocumentoTexto(String ruta) {
+            super(ruta);
+        }
+
+        @Override
+        public void escribir(String contenido) {
+            this.contenido = contenido;
+            this.guardado = false;
+        }
+
+        @Override
+        public void guardar() {
+            this.guardado = true;
+            System.out.println("💾 Guardado en disco: " + getIdentificador());
+        }
+
+        @Override
+        public String leer() {
+            // Ampliación apoyándose en super.leer()
+            return "[Estado: " + (this.guardado ? "Guardado" : "Sin guardar") + "] " + super.leer();
+        }
+    }
+
+    /*
+     * Nota sobre colisión de nombres (Apdo. 5.2):
+     * Si Leible declarara `int getIdentificador()` y Escribible declarara `String getIdentificador()`,
+     * se produciría un ERROR DE COMPILACIÓN irresoluble en `ArchivoEditable` (y en cualquier clase
+     * que implemente ambas), porque Java no permite sobrecargar métodos cambiando únicamente
+     * el tipo de retorno.
+     */
+    public static void main(String[] args) {
+        ArchivoEditable doc = new DocumentoTexto("/docs/apuntes_ud05.md");
+        doc.escribir("Herencia múltiple de interfaces en Java 25.");
+        System.out.println(doc.leer());
+        doc.guardar();
+        System.out.println(doc.leer());
     }
 }
 ```

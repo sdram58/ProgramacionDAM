@@ -1,21 +1,9 @@
 ---
-title: "Boletín 5.2: Ejercicios Intermedios — Arquitecturas Jerárquicas, Clases Anidadas y Programación Funcional"
-description: "12 problemas de nivel intermedio sobre composición frente a agregación, jerarquías multinivel, interfaces con métodos default, clases anidadas y composición de expresiones lambda en Java 25 LTS."
-draft: true
-prev: false
-next: false
-sidebar:
-  order: 3
-  badge:
-    text: "Intermedio"
-    variant: "caution"
+title: "Boletín 5.2: Ejercicios Intermedios — Arquitecturas Jerárquicas, Clases Anidadas y Jerarquías Selladas"
+description: "13 problemas de nivel intermedio sobre composición frente a agregación, asociación bidireccional, jerarquías multinivel, interfaces con métodos default, clases anidadas e internas de instancia y jerarquías selladas en Java 25 LTS."
 ---
 
-En este segundo boletín de la **Unidad 5: Programación orientada a objetos avanzada** resolverás problemas completos de arquitectura de clases: contrastarás la agregación frente a la composición en estructuras geométricas, construirás jerarquías de varios niveles con clases abstractas e interfaces, diseñarás clases estáticas anidadas de doble precisión y dominarás la evolución hacia expresiones lambda y su composición funcional.
-
-:::tip[Consejo de Desarrollo con IntelliJ IDEA]
-Organiza cada ejercicio en su propio paquete (por ejemplo, `ud05.intermedio.ej01`) dentro de tu proyecto de IntelliJ IDEA. Usa **`Ctrl + Alt + B`** sobre cualquier método abstracto o de interfaz para saltar directamente a sus implementaciones concretas y el depurador (**`F7` / `F8`**) para observar la ligadura dinámica en tiempo de ejecución.
-:::
+En este segundo boletín de la **Unidad 5: Programación orientada a objetos avanzada** resolverás problemas completos de arquitectura de clases: contrastarás la agregación frente a la composición en estructuras geométricas, construirás jerarquías de varios niveles con clases abstractas, interfaces y tipos sellados (`sealed`), diseñarás clases estáticas anidadas e internas de instancia y modelarás asociaciones bidireccionales sincronizadas.
 
 ---
 
@@ -90,15 +78,13 @@ En aplicaciones gráficas (como en la librería `java.awt.geom` del JDK) a veces
 
 ---
 
-### Ejercicio 7: Las 5 Evoluciones de una Interfaz Funcional (`FiltroNombre`, de Clase Externa a Lambda)
+### Ejercicio 7: Clases Internas de Instancia (`Libro.Capitulo`) y Clases Locales
 
-Declara una interfaz funcional propia `@FunctionalInterface interface FiltroNombre { boolean aceptar(String nombre); }` y un método auxiliar `static void mostrarFiltrados(String[] nombres, FiltroNombre filtro)` que imprima únicamente las cadenas que cumplan la condición.
-Dado un array de nombres de archivos `{"README.md", "Main.java", "datos.csv", "Apuntes.md", "Test.java", "config.json"}`, implementa en un programa demostrativo las **5 formas históricas** de filtrar los nombres terminados en `".md"` o `".java"`:
-1. **Enfoque A:** Mediante una clase con nombre de nivel superior (`FiltroClaseExterna`).
-2. **Enfoque B:** Mediante una clase estática anidada (`FiltroAnidadoEstatico`).
-3. **Enfoque C:** Mediante una clase interna local declarada dentro del método (`FiltroLocal`).
-4. **Enfoque D:** Mediante una **clase anónima** (`new FiltroNombre() { ... }`).
-5. **Enfoque E:** Mediante una **expresión lambda** directa (`n -> n.endsWith(".md") || n.endsWith(".java")`).
+1. Crea la clase `Libro` con los atributos `private final String titulo`, `private final Capitulo[] capitulos` y `private int numCapitulos`.
+2. Dentro de `Libro`, declara una **clase interna no estática** (*member inner class*) `public class Capitulo` con `private final String nombre` y `private final int paginas`:
+   - En su método `toString()`, accede directamente al atributo privado `titulo` del `Libro` contenedor (ej. `"[Java 25] Cap. 1: Herencia (45 págs.)"`).
+3. Añade en `Libro` el método `anadirCapitulo(String nombre, int paginas)` usando `this.new Capitulo(...)`, y un método `imprimirIndice(String formato)` que declare una **clase interna local** `class FormateadorIndice` que utilice el parámetro `formato` (efectivamente final) y recorra los capítulos.
+4. En el `main`, instancia un `Libro`, añade tres capítulos y crea además un capítulo adicional desde fuera usando la sintaxis `libro.new Capitulo(...)`.
 
 ---
 
@@ -153,16 +139,30 @@ Modela los elementos de una granja eligiendo justificadamente entre **clase conc
 
 ---
 
-### Ejercicio 12: Funciones de Orden Superior y Composición de Expresiones Lambda
+### Ejercicio 12: Asociación Bidireccional Sincronizada (`Curso` ↔ `Estudiante`) y Jerarquía Sellada de Calificación
 
-1. Dado un `record Articulo(String nombre, String categoria, double precio, int stock)`, implementa tres métodos de orden superior sobre arrays que trabajen con las interfaces de `java.util.function`:
-   - `public static Articulo[] filtrar(Articulo[] catalogo, Predicate<Articulo> predicado)`
-   - `public static String[] transformar(Articulo[] catalogo, Function<Articulo, String> funcion)`
-   - `public static void consumir(Articulo[] catalogo, Consumer<Articulo> consumidor)`
-2. Con esos métodos y un array `Articulo[] catalogo`:
-   - Combina predicados con `.and()`, `.or()` y `.negate()` para filtrar artículos de `"Informática"` que cuesten más de `100 €` y tengan stock disponible.
-   - Compón dos funciones `Function<Double, Double>` usando `.andThen()` y `.compose()`: una que aplique un descuento de `10 €` y otra que sume el `21 %` de IVA, comprobando la diferencia entre aplicar primero el descuento o primero el IVA.
-   - Encadena `filtrar`, `transformar` y un recorrido con `Consumer<String>` usando una referencia a método (`System.out::println`) para imprimir en mayúsculas únicamente los nombres de los artículos que **no** sean de `"Informática"` o que estén sin stock (combinando `.negate()` y `.or()`).
+1. Implementa una **asociación bidireccional** entre `Curso` (`nombre`, `Estudiante[] inscritos`, `numInscritos`) y `Estudiante` (`nombre`, `Curso cursoActual`):
+   - Al llamar a `curso.matricular(Estudiante e)`, si el estudiante ya estaba en otro curso distinto, debe darse de baja automáticamente del curso anterior antes de quedar vinculado al nuevo (`e.asignarCurso(this)`).
+2. Modela el resultado de evaluación mediante una **interfaz sellada**:
+   `public sealed interface ResultadoEvaluacion permits Aprobado, Suspenso, NoPresentado`
+   - `public record Aprobado(double nota) implements ResultadoEvaluacion {}`
+   - `public record Suspenso(double nota, String recuperacion) implements ResultadoEvaluacion {}`
+   - `public record NoPresentado(String motivo) implements ResultadoEvaluacion {}`
+3. En el `main`, matricula estudiantes, cambia a uno de curso comprobando la sincronización bidireccional y procesa un array `ResultadoEvaluacion[]` con **`instanceof` y *Pattern Matching*** para imprimir el acta final.
+
+---
+
+### Ejercicio 13: Herencia Múltiple entre Interfaces, Colisión de Firmas e Implementación en Superclase (Apdo. 5.2)
+
+1. Declara dos interfaces independientes:
+   - `Leible`: con `String leer()` y `String getIdentificador()`.
+   - `Escribible`: con `void escribir(String contenido)` y `String getIdentificador()` (misma firma y mismo retorno que en `Leible`: comprueba que no hay conflicto de compilación).
+2. Declara la interfaz compuesta **`ArchivoEditable extends Leible, Escribible`** (herencia múltiple de interfaces) añadiendo el método `void guardar()`.
+3. Crea la superclase abstracta **`RecursoBase implements ArchivoEditable`** con `protected final String ruta`, `protected String contenido`, constructor e implementación común de `getIdentificador()` y `leer()`.
+4. Crea la subclase concreta **`DocumentoTexto extends RecursoBase`**:
+   - Implementa `escribir(String contenido)` y `guardar()`.
+   - Sobrescribe `leer()` ampliando el comportamiento del padre mediante `super.leer()`.
+5. En un comentario final en el código, explica brevemente qué ocurriría si `Leible` declarara `int getIdentificador()` y `Escribible` declarara `String getIdentificador()`.
 
 ---
 

@@ -1,17 +1,17 @@
 ---
 title: "🧬 Unidad 5. Programación orientada a objetos avanzada"
-description: "Relaciones entre clases, composición y copia segura, herencia y jerarquías, clases abstractas, interfaces, polimorfismo, ligadura dinámica, clases anidadas y expresiones lambda en Java 25 LTS."
-draft: true
-prev: false
-next: false
-sidebar:
-  order: 5
-  badge:
-    text: "En revisión"
-    variant: "caution"
+description: "Relaciones entre clases, composición y copia segura, herencia y jerarquías, clases abstractas, interfaces, polimorfismo, ligadura dinámica y clases anidadas en Java 25 LTS."
 ---
 
 ## Objetivos
+
+:::tip[📥 Recursos y Descargas en PDF de la Unidad 5]
+Puedes estudiar esta unidad tanto en la plataforma web como en formato documento digital/impreso:
+* 📄 **[Descargar Teoría Completa de la Unidad 5 en PDF](/ProgramacionDAM/pdf/ud05/UD05-Teoria-POO-Avanzada.pdf)**
+* 📝 **Boletín Inicial:** [Descargar Propuestos (PDF)](/ProgramacionDAM/pdf/ud05/Boletin-05-Inicial.pdf) · [Descargar Resueltos (PDF)](/ProgramacionDAM/pdf/ud05/Boletin-05-Inicial-Resuelto.pdf)
+* 🚀 **Boletín Intermedio:** [Descargar Propuestos (PDF)](/ProgramacionDAM/pdf/ud05/Boletin-05-Intermedio.pdf) · [Descargar Resueltos (PDF)](/ProgramacionDAM/pdf/ud05/Boletin-05-Intermedio-Resuelto.pdf)
+* 🏆 **Retos Extras:** [Descargar Retos Avanzados (PDF)](/ProgramacionDAM/pdf/ud05/Boletin-05-Extras-Retos.pdf)
+:::
 
 Al finalizar esta unidad didáctica serás capaz de:
 
@@ -20,7 +20,7 @@ Al finalizar esta unidad didáctica serás capaz de:
 * Construir **jerarquías de herencia (`extends`)** aplicando las reglas de encadenamiento de constructores con **`super(...)`**, visibilidad protegida (**`protected`**), sobrescritura de métodos (**`@Override`**), bloqueo con **`final`** y jerarquías selladas (**`sealed` / `permits`**).
 * Diseñar contratos arquitectónicos desacoplados combinando **clases abstractas (`abstract class`)** e **interfaces (`interface`)**, aprovechando métodos **`default`**, **`static`** y **`private`** en interfaces modernas.
 * Dominar el **polimorfismo** y la **ligadura dinámica (*late binding*)**, realizando conversiones seguras de tipos (*upcasting* y *downcasting*) con **`instanceof`** y *Pattern Matching*.
-* Organizar el código con **clases anidadas** (estáticas, internas de instancia, locales y anónimas) y dar el salto a la **programación funcional en Java** mediante **interfaces funcionales (`@FunctionalInterface`)**, **expresiones lambda (`->`)**, el paquete **`java.util.function`**, **referencias a métodos (`::`)** y composición funcional.
+* Organizar el código mediante **clases anidadas** (estáticas, internas de instancia y locales) para aumentar la cohesión y el encapsulamiento en diseños complejos.
 
 ---
 
@@ -111,37 +111,41 @@ En la [Unidad 4 (apdo. 8.2)](/ProgramacionDAM/ud04/#82-gestión-de-múltiples-ob
 * **Asociación bidireccional:** ambas clases se conocen mutuamente (por ejemplo, un `Departamento` mantiene un array `Empleado[]` y cada `Empleado` guarda una referencia a su `Departamento`). Hay que mantener ambos lados sincronizados al dar de alta o baja un vínculo.
 
 ```java
-public class Modulo {
+// Ejemplo de asociación bidireccional 1..* sincronizada: Departamento ↔ Empleado
+public class DepartamentoEmpresa {
     private final String nombre;
-    public Modulo(String nombre) { this.nombre = nombre; }
-    public String getNombre() { return this.nombre; }
-}
+    private final EmpleadoEmpresa[] plantilla;
+    private int numEmpleados = 0;
 
-public class CicloFormativo {
-    private final String nombre;
-    private final Modulo[] modulos; // Relación 1..* con array de objetos
-    private int totalModulos;
-
-    public CicloFormativo(String nombre, int maxModulos) {
+    public DepartamentoEmpresa(String nombre, int maxEmpleados) {
         this.nombre = nombre;
-        this.modulos = new Modulo[maxModulos];
-        this.totalModulos = 0;
+        this.plantilla = new EmpleadoEmpresa[maxEmpleados];
     }
 
-    public boolean anadirModulo(Modulo m) {
-        if (m == null || this.totalModulos >= this.modulos.length) {
+    public String getNombre() { return this.nombre; }
+
+    public boolean incorporar(EmpleadoEmpresa emp) {
+        if (emp == null || this.numEmpleados >= this.plantilla.length) {
             return false;
         }
-        this.modulos[this.totalModulos++] = m;
+        this.plantilla[this.numEmpleados++] = emp;
+        emp.asignarDepartamento(this); // Mantiene sincronizado el lado inverso
         return true;
     }
+}
 
-    public void listarModulos() {
-        System.out.println("Módulos de " + this.nombre + " (" + this.totalModulos + "):");
-        for (int i = 0; i < this.totalModulos; i++) {
-            System.out.println(" - " + this.modulos[i].getNombre());
-        }
+class EmpleadoEmpresa {
+    private final String nombre;
+    private DepartamentoEmpresa departamento; // Referencia inversa al departamento
+
+    public EmpleadoEmpresa(String nombre) { this.nombre = nombre; }
+
+    void asignarDepartamento(DepartamentoEmpresa dept) {
+        this.departamento = dept;
     }
+
+    public String getNombre() { return this.nombre; }
+    public DepartamentoEmpresa getDepartamento() { return this.departamento; }
 }
 ```
 
@@ -444,7 +448,7 @@ Para garantizar este orden, **todo constructor invoca al constructor de su super
 * Si no escribimos `super(...)` explícitamente, el compilador de Java inserta de forma invisible al inicio una llamada sin argumentos: **`super();`**.
 * **Regla clásica vs. Java 25 LTS:** Hasta Java 24, `super(...)` o `this(...)` debían ser obligatoriamente la **primera instrucción** del constructor. A partir de **Java 25 LTS** (JEP 513, *Flexible Constructor Bodies*), el lenguaje permite incluir sentencias previas (por ejemplo, validar parámetros o hacer cálculos locales) antes de `super(...)`, siempre que dichas sentencias **no accedan a `this` ni a miembros de instancia** del objeto aún sin construir.
 
-#### El Error Clásico de Examen con `super()`
+#### El Error Clásico con `super()`
 Observa qué ocurre cuando la clase padre define un constructor con parámetros (perdiendo así el constructor vacío por defecto) y la subclase olvida invocar a `super(...)`:
 
 ```java
@@ -515,27 +519,26 @@ class Derivada extends Base {
 Un error de diseño muy común cuando empezamos a programar, consiste en utilizar `extends` simplemente para «ahorrarse escribir un método» aunque entre ambas clases no exista una relación conceptual de especialización.
 
 * **¿Una `Paloma` tiene el método `vuela()` y quieres crear un caza de combate `F35`?** Hacer `class F35 extends Paloma` para reutilizar `vuela()` es una aberración de diseño, porque un caza `F35` **no es un tipo de** `Paloma`.
-* **¿La clase `Motor` tiene `encender()` y quieres crear la clase `Coche`?**
 
 ```java
-// ❌ DISEÑO INCORRECTO: Un Coche NO ES UN Motor
-class CocheMal extends Motor {
-    public void arrancar() {
-        encender();
-    }
+// ❌ DISEÑO INCORRECTO: Un dron de reparto NO ES UN Ave
+class Ave {
+    public void volar() { System.out.println("Desplegando alas..."); }
+}
+class DronMal extends Ave {
+    public void repartir() { volar(); }
 }
 
-// ✅ DISEÑO CORRECTO (Composición / Agregación): Un Coche TIENE UN Motor
-class CocheBien {
-    private final Motor motor;
+// ✅ DISEÑO CORRECTO (Composición / Delegación): Un Dron TIENE UN SistemaVuelo
+class SistemaVuelo {
+    public void despegar() { System.out.println("Rotores activos."); }
+}
+class DronBien {
+    private final SistemaVuelo vuelo = new SistemaVuelo();
 
-    public CocheBien(Motor motor) {
-        this.motor = motor;
-    }
-
-    public void arrancar() {
-        this.motor.encender();
-        System.out.println("Coche en marcha.");
+    public void repartir() {
+        this.vuelo.despegar();
+        System.out.println("Dron en ruta de entrega.");
     }
 }
 ```
@@ -649,11 +652,9 @@ public final class Rectangulo extends FiguraSellada { }
 public non-sealed class Triangulo extends FiguraSellada { } // Reabre su rama a futuros hijos
 ```
 
-### 3.6. Limpieza de Recursos en Jerarquías (`AutoCloseable` y `Cleaner`)
+### 3.6. Limpieza de Recursos en Jerarquías (`AutoCloseable`)
 
-Como ya vimos en la [Unidad 3 (apdo. 2.4)](/ProgramacionDAM/ud03/#24-la-sentencia-moderna-try-with-resources-java-7) y la [Unidad 4 (apdo. 4.6)](/ProgramacionDAM/ud04/#46-destrucción-de-objetos-y-el-recolector-de-basura-garbage-collector), el antiguo método `finalize()` de `Object` está obsoleto y **no debe sobrescribirse**: cualquier clase que gestione recursos externos (ficheros, sockets, conexiones) debe implementar **`AutoCloseable`** y usarse con `try-with-resources`.
-
-* **Red de seguridad adicional (`java.lang.ref.Cleaner`, desde Java 9):** si una biblioteca necesita registrar una acción de limpieza en segundo plano por si el programador olvida cerrar el recurso, utiliza `Cleaner.create()` registrando una tarea que no mantenga referencia al objeto original.
+Como ya vimos en la [Unidad 3 (apdo. 2.4)](/ProgramacionDAM/ud03/#24-la-sentencia-moderna-try-with-resources-java-7) y la [Unidad 4 (apdo. 4.6)](/ProgramacionDAM/ud04/#46-destrucción-de-objetos-y-el-recolector-de-basura-garbage-collector), el antiguo método `finalize()` de `Object` está obsoleto y **no debe sobrescribirse**: cualquier clase de una jerarquía que gestione recursos externos (ficheros, sockets, conexiones) debe implementar la interfaz **`AutoCloseable`** y usarse con `try-with-resources`.
 
 ---
 
@@ -1219,26 +1220,20 @@ for (Seleccionable miembro : expedicion) {
         f.concederEntrevista();
     }
 }
-//********************************************************
-// Con Pattern matching se simplifica el código
-//********************************************************
-Seleccionable[] expedicion = {
-    new Entrenador("Luis de la Fuente", 63, "RFEF-01"),
-    new Futbolista("Lamine Yamal", 18, 19, "Extremo"),
-    new Futbolista("Rodri Hernández", 29, 16, "Mediocentro")
-};
+```
 
+Con *Pattern Matching* podemos simplificar ambos casos en una misma cadena `if / else if`:
+
+```java
 for (Seleccionable miembro : expedicion) {
     miembro.entrenar(); // Polimorfismo puro (ligadura dinámica)
 
-    // Pattern Matching para instanceof en ambos casos
-    if (miembro instanceof Entrenador mister) { //Si es cierto (instance of) mister ya es de la clase Entrenador
+    if (miembro instanceof Entrenador mister) {
         mister.planificarEntrenamiento();
-    } else if (miembro instanceof Futbolista f) { //Si es cierto (instance of) f ya es de la clase Futbolista
+    } else if (miembro instanceof Futbolista f) {
         f.concederEntrevista();
     }
 }
-
 ```
 
 
@@ -1258,7 +1253,7 @@ En Java es perfectamente legal declarar una clase dentro del cuerpo de otra clas
 2. **Mayor encapsulamiento y ocultación:** La clase anidada puede declararse como `private`, volviéndose completamente invisible para el resto del programa.
 3. **Acceso privilegiado bidireccional:** La clase contenedora y sus clases anidadas pueden acceder mutuamente a sus miembros (incluidos los `private`).
 
-### Clasificación de las 4 Clases Anidadas en Java
+### Clasificación de las Clases Anidadas con Nombre en Java
 
 ```text
                         ┌───────────────────────────────────────┐
@@ -1267,18 +1262,14 @@ En Java es perfectamente legal declarar una clase dentro del cuerpo de otra clas
                         └───────────┬───────────────┬───────────┘
                                     │               │
                       ┌─────────────▼───────┐     ┌─▼──────────────────────────────────┐
-                      │      Con Nombre     │     │ Sin Nombre (4. Clases Anónimas)    │
-                      └─────┬───────────┬───┘     │    new Interfaz() { ... }          │
+                      │ A nivel de miembro  │     │ Dentro de un método                │
+                      └─────┬───────────┬───┘     │ (3. Clases Internas Locales)       │
                             │           │         └────────────────────────────────────┘
-         ┌──────────────────▼────┐   ┌──▼───────────────────────────────┐
-         │ A nivel de miembro    │   │ Dentro de un método              │
-         └────┬─────────────┬────┘   │ (3. Clases Internas Locales)     │
-              │             │        └──────────────────────────────────┘
-   ┌──────────▼──────┐   ┌──▼───────────────────────────────────────────┐
-   │ Con static      │   │ Sin static                                   │
-   │ (1. Anidadas    │   │ (2. Clases Internas de Instancia / Inner)    │
-   │     Estáticas)  │   └──────────────────────────────────────────────┘
-   └─────────────────┘
+                 ┌──────────▼──────┐   ┌──▼───────────────────────────────────────────┐
+                 │ Con static      │   │ Sin static                                   │
+                 │ (1. Anidadas    │   │ (2. Clases Internas de Instancia / Inner)    │
+                 │     Estáticas)  │   └──────────────────────────────────────────────┘
+                 └─────────────────┘
 ```
 
 ### 7.1. Clase Anidada Estática (`static class`)
@@ -1469,274 +1460,11 @@ public class ProcesadorPedidos {
 
 ```
 
-### 7.4. Clase Anónima (*Anonymous Inner Class*)
-
-Cuando necesitamos pasar a un método un objeto que implemente una interfaz (o extienda una clase) una sola vez, crear un fichero `.java` entero con nombre resulta tedioso. Una **clase anónima** nos permite **definir una clase sin nombre e instanciar un único objeto de ella en una misma expresión**:
-
-```java
-new NombreInterfazOClase(argumentosConstructor) {
-    // Cuerpo de la clase anónima: métodos @Override
-};
-```
-
-Observa cómo pasamos de crear clases externas (`CondicionPar`, `CondicionMayorQue10`) a utilizar **clases anónimas** pasando un filtro `Predicate<Integer>` sobre un array de números (al compilar, el JDK genera los archivos `DemoClasesAnonimas$1.class` y `DemoClasesAnonimas$2.class`):
-
-:::note[`Predicate<T>`]
-En este caso particular, `Predicate<Integer>`, es una interfaz funcional estándar de Java (java.util.function.Predicate) que tiene un único método abstracto: `boolean test(T t)` o para nuestro caso `boolean test(Integer t)`.
-:::
-
-```java
-import java.util.function.Predicate;
-
-public class DemoClasesAnonimas {
-
-    static void imprimirSi(int[] datos, Predicate<Integer> condicion) {
-        for (int n : datos) {
-            if (condicion.test(n)) {
-                System.out.print(n + " ");
-            }
-        }
-        System.out.println();
-    }
-
-    public static void main(String[] args) {
-        int[] numeros = {1, 5, 8, 15, 50};
-
-        // 1ª Clase Anónima: implementa Predicate<Integer> al vuelo para mostrar pares
-        System.out.print("Pares: ");
-        imprimirSi(numeros, new Predicate<Integer>() {
-            @Override
-            public boolean test(Integer n) {
-                return n % 2 == 0;
-            }
-        }); // Salida: 8 50
-
-        // 2ª Clase Anónima: implementa Predicate<Integer> para mostrar >= 10
-        System.out.print("Mayores o iguales a 10: ");
-        imprimirSi(numeros, new Predicate<Integer>() {
-            @Override
-            public boolean test(Integer n) {
-                return n >= 10;
-            }
-        }); // Salida: 15 50
-    }
-}
-```
+> **📌 Conexión con la Unidad 6:** En la **Unidad 6 (Genéricos y Colecciones de Datos)** conocerás también las **clases anónimas** (clases sin nombre instanciadas al vuelo), las **expresiones lambda (`->`)** y las **referencias a métodos (`::`)**, que aprovechan los tipos genéricos (`<T>`) para trabajar con comparadores y colecciones.
 
 ---
 
-## 8. Expresiones Lambda e Introducción a la Programación Funcional
-
-Aunque las clases anónimas nos ahorran crear archivos `.java` separados, observa cuánta burocracia sintáctica tuvimos que escribir en el ejemplo anterior (`new Predicate<Integer>() { @Override public boolean test(Integer n) { ... } }`) cuando lo único que nos importaba era la condición `n % 2 == 0`.
-
-A partir de Java 8, el lenguaje incorporó soporte para el **paradigma de Programación Funcional** mediante **Expresiones Lambda**, **Referencias a Métodos** e **Interfaces Funcionales**, que son la base directa sobre la que construiremos la **API Stream en la Unidad 7**.
-
-### 8.1. Fundamentos y Conceptos de la Programación Funcional
-
-Mientras que la programación imperativa y orientada a objetos se centra en secuencias de instrucciones que mutan el estado de los objetos, la **programación funcional** (basada en el *Cálculo Lambda* de Alonzo Church, 1930) modela los programas como la evaluación y composición de **funciones matemáticas sin efectos colaterales**:
-
-1. **Funciones de Primera Clase y de Orden Superior (*Higher-Order Functions*):** las funciones se tratan como un dato más; pueden guardarse en variables, pasarse como argumento a otros métodos (como `Arrays.sort` o nuestros propios métodos de filtrado) y devolverse como resultado de una función. (En Java, dado que todo gira en torno a objetos, una función lambda se envuelve bajo el capó como una instancia de una interfaz funcional).
-2. **Funciones Puras (*Pure Functions*):** una función es pura si su resultado depende **exclusivamente de sus parámetros de entrada** (determinista) y **no provoca ningún efecto colateral (*side effect*)** en el exterior (no muta atributos globales, no modifica los objetos recibidos ni imprime en consola).
-3. **Inmutabilidad:** los datos no se modifican tras crearse; cada transformación produce un nuevo valor u objeto independiente, eliminando de raíz los fallos por concurrencia o referencias compartidas.
-4. **Transparencia Referencial:** una expresión es referencialmente transparente si puede sustituirse en cualquier punto del programa por el valor que devuelve sin alterar el comportamiento del sistema (requiere funciones puras + objetos inmutables).
-5. ***Currying* (Aplicación Parcial de Funciones):** técnica matemática que transforma una función de varios argumentos `f(a, b)` en una cadena de funciones de un único argumento `a -> (b -> resultado)`, permitiendo fijar parámetros conocidos (como la gravedad de un planeta) y reutilizar la función resultante:
-   ```java
-   import java.util.function.Function;
-
-   // Función currificada: recibe la gravedad y devuelve OTRA función que calcula el peso dada una masa
-   Function<Double, Function<Double, Double>> generadorPeso =
-           gravedad -> (masa -> masa * gravedad);
-
-   Function<Double, Double> pesoEnLaTierra = generadorPeso.apply(9.81);
-   Function<Double, Double> pesoEnMarte    = generadorPeso.apply(3.72);
-
-   System.out.println("60 kg en la Tierra: " + pesoEnLaTierra.apply(60.0) + " N");
-   System.out.println("60 kg en Marte: " + pesoEnMarte.apply(60.0) + " N");
-   ```
-
-### 8.2. Interfaces Funcionales (`@FunctionalInterface`) y Descriptores de Función
-
-Una **interfaz funcional** es cualquier interfaz que declare **exactamente UN único método abstracto** pendiente de implementar.
-
-:::note[Cómo contabilizar el único método abstracto de una Interfaz Funcional]
-Para saber si una interfaz es funcional, cuenta únicamente sus métodos `abstract` propios. **NO cuentan** en el límite:
-1. Los métodos con implementación por defecto (**`default`**).
-2. Los métodos estáticos (**`static`**).
-3. Los métodos abstractos cuya firma coincida exactamente con algún método público de **`java.lang.Object`** (como `boolean equals(Object)` o `String toString()`), ya que cualquier clase que implemente la interfaz heredará automáticamente una implementación válida desde `Object`.
-:::
-
-Anotar la interfaz con **`@FunctionalInterface`** (anotación estándar ya mencionada en la [Unidad 4 (apdo. 7.5)](/ProgramacionDAM/ud04/#75-anotaciones-en-java-interface-metadatos-para-el-compilador-y-tiempo-de-ejecución)) indica al compilador que verifique esta regla:
-
-```java
-@FunctionalInterface
-public interface Calculador {
-    int operar(int a, int b); // Único método abstracto -> Descriptor: (int, int) -> int
-
-    // No rompen el carácter funcional:
-    default void mostrarInfo() { System.out.println("Calculador activo"); }
-    @Override String toString(); // Pertenece a java.lang.Object
-}
-```
-
-La firma del único método abstracto de la interfaz funcional define su **descriptor de función** (qué tipos entran y qué tipo sale), y cualquier expresión lambda que asignemos a esa interfaz debe encajar con dicho descriptor.
-
-### 8.3. Sintaxis y Uso de las Expresiones Lambda (`->`)
-
-Una **expresión lambda** es una función anónima concisa que implementa el único método abstracto de una interfaz funcional. Consta de tres partes separadas por el operador flecha **`->`**:
-
-```text
-(lista_de_parámetros) -> cuerpo_de_la_lambda
-```
-
-Observa cómo nuestro ejemplo anterior de `imprimirSi` con clases anónimas se reduce a una sola línea cristalina usando expresiones lambda:
-
-```java
-int[] numeros = {1, 5, 8, 15, 50};
-
-// El compilador infiere que 'n' es Integer y que devuelve el booleano de la expresión:
-imprimirSi(numeros, n -> n % 2 == 0); // Salida: 8 50
-imprimirSi(numeros, n -> n >= 10);    // Salida: 15 50
-```
-
-#### Reglas Sintácticas de las Expresiones Lambda
-
-| Caso | Sintaxis permitida | Ejemplo válido |
-| :--- | :--- | :--- |
-| **Sin parámetros** | Paréntesis vacíos `()` **obligatorios** | `() -> System.out.println("Hola")` |
-| **1 solo parámetro (tipo inferido)** | Paréntesis **opcionales** | `s -> s.length()` o `(s) -> s.length()` |
-| **2 o más parámetros** | Paréntesis **obligatorios** | `(a, b) -> a + b` |
-| **Tipos explícitos en parámetros** | Si pones el tipo a uno, debes ponerlo a todos y usar `()` | `(int a, int b) -> a + b` |
-| **Cuerpo de 1 sola expresión** | Sin llaves `{}` y **prohibido escribir `return`** (el retorno es automático) | `x -> x * 2` |
-| **Cuerpo de bloque con varias sentencias** | Con llaves `{ ... }`, puntos y comas `;` y **`return` explícito** (si no es `void`) | `(int x) -> { int r = x * 2; return r; }` |
-
-> **⚠️ Dos detalles clave de las Lambdas:**
-> 1. **Captura de variables locales:** Al igual que las clases locales y anónimas, una lambda solo puede leer variables locales del método envolvente si son **`final` o *efectivamente finales***.
-> 2. **El significado de `this`:** Dentro de una clase anónima, `this` se refiere a la propia instancia anónima; en cambio, **dentro de una expresión lambda, `this` se refiere al objeto de la clase externa** donde está escrita la lambda.
-
-### 8.4. El Paquete `java.util.function` y Especializaciones Primitivas
-
-Para que no tengamos que inventar una interfaz funcional nueva cada día, el JDK proporciona en el paquete **`java.util.function`** un catálogo completo de interfaces funcionales listas para usar. El tipo que aparece entre ángulos (`<T>`, `<T, R>`) indica simplemente con qué tipo de objeto trabaja la interfaz (en la **Unidad 6** aprenderemos a diseñar nuestras propias clases y métodos genéricos):
-
-| Interfaz Funcional | Método Abstracto | Descriptor de Función | Propósito principal | Especializaciones Primitivas (Evitan *Autoboxing*) |
-| :--- | :--- | :--- | :--- | :--- |
-| **`Predicate<T>`** | `boolean test(T t)` | `T -> boolean` | Evaluar una condición o filtro booleano sobre `T`. | `IntPredicate`, `LongPredicate`, `DoublePredicate` |
-| **`Consumer<T>`** | `void accept(T t)` | `T -> void` | Consumir un objeto `T` ejecutando una acción sin devolver nada (`forEach`). | `IntConsumer`, `LongConsumer`, `DoubleConsumer` |
-| **`Function<T, R>`** | `R apply(T t)` | `T -> R` | Transformar (mapear) un dato de tipo `T` en otro de tipo `R`. | `IntFunction<R>`, `ToIntFunction<T>`, `IntToDoubleFunction`... |
-| **`Supplier<T>`** | `T get()` | `() -> T` | Proveedor o factoría que genera y devuelve un dato `T` sin recibir entrada. | `BooleanSupplier`, `IntSupplier`, `LongSupplier`, `DoubleSupplier` |
-| **`UnaryOperator<T>`** | `T apply(T t)` | `T -> T` | Caso particular de `Function<T, T>` donde entrada y salida son del mismo tipo. | `IntUnaryOperator`, `LongUnaryOperator`, `DoubleUnaryOperator` |
-| **`BinaryOperator<T>`** | `T apply(T a, T b)` | `(T, T) -> T` | Combina dos valores del mismo tipo `T` y devuelve otro `T` (ej. sumar, máximo). | `IntBinaryOperator`, `LongBinaryOperator`, `DoubleBinaryOperator` |
-| **`BiPredicate<L, R>`** | `boolean test(L l, R r)` | `(L, R) -> boolean` | Condición booleana sobre dos argumentos. | — |
-| **`BiConsumer<T, U>`** | `void accept(T t, U u)` | `(T, U) -> void` | Consume una pareja de datos (ej. clave y valor de un mapa). | `ObjIntConsumer<T>`, `ObjLongConsumer<T>`, `ObjDoubleConsumer<T>` |
-| **`BiFunction<T, U, R>`** | `R apply(T t, U u)` | `(T, U) -> R` | Transforma dos argumentos `T` y `U` en un resultado `R`. | `ToIntBiFunction<T, U>`, `ToDoubleBiFunction<T, U>`... |
-
-#### ¿Por qué existen las Especializaciones Primitivas (`IntPredicate`, `DoubleConsumer`...)?
-En Java los parámetros genéricos `<T>` solo admiten tipos de referencia (`Integer`, `Double`). Si usamos `Predicate<Integer>` para evaluar un millón de números `int`, Java realizará automáticamente una conversión de `int` a objeto `Integer` en el `Heap` (**Autoboxing**), consumiendo más memoria RAM y ciclos de CPU. Al usar **`IntPredicate`** (`boolean test(int valor)`), trabajamos directamente con el tipo primitivo `int` en el `Stack` sin envoltorios:
-
-```java
-import java.util.function.IntPredicate;
-import java.util.function.Predicate;
-
-IntPredicate esParSinBoxing = (int n) -> n % 2 == 0;   // ✅ Óptimo: opera con int primitivo
-Predicate<Integer> esParConBoxing = (Integer n) -> n % 2 == 0; // Hace autoboxing en el Heap
-
-System.out.println(esParSinBoxing.test(1000)); // true
-```
-
-### 8.5. Referencias a Métodos y Constructores (`::`)
-
-Cuando una expresión lambda no hace más que **llamar directamente a un método que ya existe**, Java nos permite escribirla aún más limpia utilizando el operador de **referencia a método (`::`)**:
-
-`ClaseOObjeto::nombreMetodo` *(sin paréntesis al final, porque estamos referenciando el método sin invocarlo todavía)*.
-
-Existen **4 tipos de referencias a métodos y constructores**:
-
-| Tipo de Referencia | Expresión Lambda Equivalente | Sintaxis con `::` | Ejemplo real |
-| :--- | :--- | :--- | :--- |
-| **1. A un método estático** | `(args) -> Clase.metodoEstatico(args)` | `Clase::metodoEstatico` | `(String s) -> Integer.parseInt(s)` → **`Integer::parseInt`** |
-| **2. A un método de instancia de un tipo arbitrario** | `(obj, resto) -> obj.metodoInstancia(resto)` | `ClaseDelObj::metodoInstancia` | `(Pera p) -> p.getPeso()` → **`Pera::getPeso`**<br/>`(s1, s2) -> s1.compareToIgnoreCase(s2)` → **`String::compareToIgnoreCase`** |
-| **3. A un método de instancia de un objeto existente** | `(args) -> miObjeto.metodoInstancia(args)` | `miObjeto::metodoInstancia` | `(String s) -> System.out.println(s)` → **`System.out::println`** |
-| **4. A un constructor** | `(args) -> new Clase(args)` | `Clase::new` | `() -> new Pera()` → **`Pera::new`** (`Supplier<Pera>`)<br/>`peso -> new Pera(peso)` → **`Pera::new`** (`Function<Integer, Pera>`) |
-
-#### La Evolución en 4 Etapas: de Clase Dedicada a Referencia a Método (`::`)
-Observa cómo se simplifica paso a paso el procesamiento de un array de objetos `Pera` utilizando una interfaz funcional de `java.util.function` (`Consumer<Pera>` y `Function<Pera, String>`):
-
-```java
-import java.util.function.Consumer;
-import java.util.function.Function;
-
-public class EvolucionFuncional {
-    public record Pera(String color, int peso) {}
-
-    // Etapa 1: Creando una clase externa dedicada que implemente Function
-    static class ExtractorColor implements Function<Pera, String> {
-        @Override
-        public String apply(Pera p) {
-            return p.color();
-        }
-    }
-
-    public static void mostrarTransformadas(Pera[] lote, Function<Pera, String> extractor, Consumer<String> salida) {
-        for (Pera p : lote) {
-            salida.accept(extractor.apply(p));
-        }
-    }
-
-    public static void main(String[] args) {
-        Pera[] inventario = {
-                new Pera("Verde", 180),
-                new Pera("Amarilla", 120),
-                new Pera("Roja", 150)
-        };
-
-        // 1. Con instancia de clase dedicada:
-        mostrarTransformadas(inventario, new ExtractorColor(), System.out::println);
-
-        // 2. Con Clase Anónima:
-        mostrarTransformadas(inventario, new Function<Pera, String>() {
-            @Override
-            public String apply(Pera p) { return p.color(); }
-        }, System.out::println);
-
-        // 3. Con Expresión Lambda explícita:
-        mostrarTransformadas(inventario, p -> p.color(), s -> System.out.println(s));
-
-        // 4. Nivel Experto: Con Referencias a Métodos (máxima legibilidad):
-        mostrarTransformadas(inventario, Pera::color, System.out::println);
-    }
-}
-```
-
-### 8.6. Composición de Expresiones Lambda (`Predicate` y `Function`)
-
-Gracias a los métodos `default` incorporados en las interfaces funcionales de `java.util.function`, podemos **combinar varias lambdas sencillas como piezas de Lego** para construir reglas de negocio sofisticadas:
-
-1. **Composición Lógica de Predicados (`and()`, `or()`, `negate()`):**
-   ```java
-   Predicate<Pera> esVerde = p -> "Verde".equalsIgnoreCase(p.color());
-   Predicate<Pera> noEsVerde = esVerde.negate();
-   Predicate<Pera> esVerdeYPesadaORoja = esVerde
-           .and(p -> p.peso() > 150)
-           .or(p -> "Roja".equalsIgnoreCase(p.color()));
-   ```
-2. **Composición Matemática de Funciones (`andThen()` vs. `compose()`):**
-   * `f.andThen(g)` aplica **primero `f`** y al resultado le aplica **`g`** → equivale a **`g(f(x))`**.
-   * `f.compose(g)` aplica **primero `g`** y al resultado le aplica **`f`** → equivale a **`f(g(x))`**.
-   ```java
-   Function<Integer, Integer> f = x -> x + 1;
-   Function<Integer, Integer> g = x -> x * 2;
-
-   Function<Integer, Integer> primeroFDespuesG = f.andThen(g); // g(f(x)) = (x + 1) * 2
-   Function<Integer, Integer> primeroGDespuesF = f.compose(g); // f(g(x)) = (x * 2) + 1
-
-   System.out.println(primeroFDespuesG.apply(1)); // (1 + 1) * 2 = 4
-   System.out.println(primeroGDespuesF.apply(1)); // (1 * 2) + 1 = 3
-   ```
-
-> **📌 Conexión con las Unidades 6 y 7:** Esta misma composición funcional la aprovecharás al máximo en la **Unidad 6** para encadenar criterios de ordenación con `Comparator` (`reversed()`, `thenComparing()`) y en la **Unidad 7** para construir tuberías de datos con la **API Stream**.
-
----
-
-## 9. Productividad en IntelliJ IDEA y Secciones Especiales
+## 8. Productividad en IntelliJ IDEA y Secciones Especiales
 
 ### 🛠️ Atajos Esenciales de POO Avanzada en IntelliJ IDEA
 
@@ -1744,7 +1472,6 @@ Gracias a los métodos `default` incorporados en las interfaces funcionales de `
 * **`Ctrl + O` (*Override Methods*):** Abre el selector de métodos heredados de las superclases para sobrescribirlos con `@Override` y llamada automática a `super`.
 * **`Ctrl + H` (*Type Hierarchy*):** Muestra en un panel lateral el árbol completo de superclases y subclases de la clase actual.
 * **`Ctrl + Alt + B` (*Go to Implementation(s)*):** Si haces clic sobre un método abstracto o de una interfaz, te lleva directamente a todas las subclases concretas que lo implementan.
-* **`Alt + Enter` sobre una Clase Anónima (`Replace with lambda` / `Replace with method reference`):** IntelliJ IDEA detecta automáticamente clases anónimas sobre interfaces funcionales y las transforma en expresiones lambda o referencias a métodos `::` con un solo clic.
 
 ---
 
@@ -1815,20 +1542,20 @@ public class RetoJVM {
   Porque aunque no puedas hacer `new Persona()`, sus subclases concretas (`new Alumno()`, `new Profesor()`) **sí se instancian**, y lo primero que hacen sus constructores es invocar a `super(...)` para que el constructor de la clase abstracta `Persona` inicialice y valide sus atributos heredados (`nombre`, `fechaNacimiento`).
 * **«Si mi clase implementa dos interfaces y ambas tienen un método `default` con el mismo nombre y parámetros, ¿no volvemos al famoso problema del diamante?»**
   Java evita la ambigüedad obligándote en tiempo de compilación a **sobrescribir ese método** en tu clase. Dentro de tu sobrescritura puedes escribir tu propia lógica o elegir explícitamente la versión de una (o ambas) interfaces mediante la sintaxis **`NombreInterfaz.super.metodo()`**.
-* **«¿Por qué una expresión lambda no me deja modificar un contador `int total = 0;` declarado fuera de ella en el método `main`?»**
-  Porque las variables locales viven en el `Stack` del método y la expresión lambda puede llegar a ejecutarse más tarde o incluso en otro hilo de CPU diferente. Para evitar condiciones de carrera e inconsistencias de memoria, Java exige que toda variable local capturada por una lambda sea `final` o *efectivamente final*.
+* **«¿Qué diferencia práctica hay entre una clase anidada `static` y una clase interna no estática?»**
+  Una clase anidada `static` es independiente: puede instanciarse sin crear primero un objeto de la clase externa (`new Externa.Anidada()`) y no guarda ninguna referencia oculta a ella, por lo que consume menos memoria. Una clase interna no estática, en cambio, vive ligada a una instancia concreta (`externo.new Interna()`) y puede leer directamente todos sus atributos privados de instancia.
 
 ---
 
-### 🧪 Autoevaluación Interactiva de la Unidad 5 (18 Preguntas de Examen)
+### 🧪 Autoevaluación Interactiva de la Unidad 5
 
 Pon a prueba tu dominio de la teoría antes de abordar los boletines prácticos:
 
 1. **Para declarar un objeto de una clase como atributo de otra clase, ¿es necesario usar un modificador especial llamado `object`?**
    <details><summary>Ver respuesta</summary><b>Falso.</b> En Java la composición se realiza declarando simplemente un atributo cuyo tipo es el nombre de la clase parte.</details>
 
-2. **Si declaras dos variables `a` y `b` de la clase `X`, instancias ambas con `new` y luego haces `a = b;`, ¿el contenido de `b` se copia dentro del objeto original de `a`?**
-   <details><summary>Ver respuesta</summary><b>Falso.</b> La asignación <code>a = b;</code> copia únicamente la referencia (dirección de memoria), haciendo que <code>a</code> y <code>b</code> apunten al mismo objeto al que apuntaba <code>b</code>, mientras que el objeto original al que apuntaba <code>a</code> queda huérfano para el Garbage Collector.</details>
+2. **¿Qué ventaja clave aporta declarar una clase con el modificador `sealed` y la cláusula `permits`?**
+   <details><summary>Ver respuesta</summary>Permite restringir explícitamente qué subclases concretas pueden extenderla (obligando a que cada hija sea `final`, `sealed` o `non-sealed`), evitando jerarquías abiertas incontroladas.</details>
 
 3. **Si al escribir una clase en Java no indicas `extends`, ¿tu clase no hereda nada de ninguna otra clase?**
    <details><summary>Ver respuesta</summary><b>Falso.</b> Toda clase que no especifique <code>extends</code> hereda implícitamente de <code>java.lang.Object</code>.</details>
@@ -1842,8 +1569,8 @@ Pon a prueba tu dominio de la teoría antes de abordar los boletines prácticos:
 6. **¿Puede invocarse al constructor de la superclase mediante la palabra reservada `this(...)`?**
    <details><summary>Ver respuesta</summary><b>Falso.</b> <code>this(...)</code> invoca a otro constructor de la misma clase; para invocar al constructor de la superclase se utiliza <code>super(...)</code>.</details>
 
-7. **¿Cuál de las siguientes NO se considera uno de los grandes pilares de la POO: *Recursividad, Herencia, Polimorfismo o Encapsulación*?**
-   <details><summary>Ver respuesta</summary><b>La Recursividad</b> (es una técnica algorítmica general, no un pilar de la POO).</details>
+7. **Si una clase anidada no necesita acceder a los atributos de instancia de su clase contenedora, ¿es mejor declararla `static class` o como clase interna de instancia?**
+   <details><summary>Ver respuesta</summary><b><code>static class</code>.</b> Así no necesita una instancia externa previa para crearse y ahorra memoria al no almacenar una referencia implícita al objeto contenedor.</details>
 
 8. **¿Permite el polimorfismo que una referencia de una clase `A` tome la forma de cualquier otra clase `B` arbitraria del programa?**
    <details><summary>Ver respuesta</summary><b>Falso.</b> Solo puede referenciar instancias de subclases que hereden de <code>A</code> (o que implementen la interfaz <code>A</code>).</details>
@@ -1875,46 +1602,34 @@ Pon a prueba tu dominio de la teoría antes de abordar los boletines prácticos:
 17. **¿Está prohibida la herencia múltiple tanto para clases como entre interfaces en Java?**
     <details><summary>Ver respuesta</summary><b>Falso.</b> Está prohibida entre clases, pero una interfaz sí puede extender varias interfaces simultáneamente (<code>interface I3 extends I1, I2</code>).</details>
 
-18. **¿Cuáles de estas expresiones lambda tienen errores de sintaxis?**
-    * `1) () -> {}`
-    * `2) () -> "Raúl"`
-    * `3) () -> { return "Mario"; }`
-    * `4) (Integer i) -> return "Alfonso " + i;`
-    * `5) (String s) -> { "Iron Man"; }`
-    <details><summary>Ver respuesta</summary>Son incorrectas la <b>4</b> (usa la palabra <code>return</code> sin encerrar el cuerpo entre llaves <code>{ ... ; }</code>) y la <b>5</b> (usa llaves de bloque <code>{ ... }</code> pero olvida poner la palabra clave <code>return</code> antes del literal <code>"Iron Man";</code>).</details>
-
 ---
 
-## 10. Resumen de la Unidad y Conexión con la Unidad 6
+## 9. Resumen de la Unidad y Conexión con la Unidad 6
 
 En esta unidad hemos completado la transición hacia el diseño de software profesional y desacoplado en Java:
-1. **Relaciones Estructurales y Copia Segura:** Comprendimos las diferencias entre clientela, asociación, agregación y composición, blindando nuestras clases contra fugas de privacidad (*privacy leaks*) mediante constructores de copia y clones profundos.
+1. **Relaciones Estructurales y Copia Segura:** Comprendimos las diferencias entre clientela, asociación (unidireccional y bidireccional), agregación y composición, blindando nuestras clases contra fugas de privacidad (*privacy leaks*) mediante constructores de copia y clones profundos.
 2. **Herencia y Especialización:** Dominamos el uso de `extends`, el encadenamiento obligatorio de constructores con `super(...)`, la visibilidad `protected`, la sobrescritura rigurosa con `@Override`, el bloqueo con `final` y las modernas jerarquías selladas (`sealed`).
 3. **Abstracción e Interfaces:** Aprendimos a separar el contrato de la implementación mediante clases abstractas (`abstract class`) e interfaces (`interface`), aprovechando los métodos `default`, `static` y `private` y resolviendo conflictos de herencia múltiple.
 4. **Polimorfismo:** Interiorizamos el poder de la ligadura dinámica (*late binding*), el tratamiento uniforme de objetos heterogéneos y la conversión segura mediante *Pattern Matching for instanceof*.
-5. **Programación Funcional y Lambdas:** Simplificamos el código eliminando la verbosidad de las clases anónimas con interfaces funcionales (`@FunctionalInterface`), expresiones lambda (`->`), referencias a métodos (`::`) y el paquete estándar `java.util.function`.
+5. **Clases Anidadas:** Organizamos tipos auxiliares con nombre dentro de sus clases contenedoras mediante clases anidadas estáticas (`static class`), internas de instancia y locales.
 
 ### El Salto Hacia la Unidad 6: Genéricos y Colecciones de Datos
 Hasta ahora, cuando necesitábamos gestionar múltiples objetos hemos recurrido a **arrays convencionales** de tamaño fijo. Sin embargo:
 * ¿Cómo podemos diseñar nuestras propias clases y métodos que funcionen con **cualquier tipo de dato de forma segura en tiempo de compilación** sin recurrir a conversiones forzadas (*casts*)?
+* ¿Cómo simplificar el uso puntual de interfaces como `Comparator<T>` o `Runnable` mediante **clases anónimas**, **expresiones lambda (`->`)** y **referencias a métodos (`::`)**?
 * ¿Qué ocurre si necesitamos estructuras dinámicas que crezcan automáticamente (`ArrayList`), que no permitan duplicados (`Set`) o que permitan búsquedas instantáneas por clave (`Map`)?
 
-En la **Unidad 6: Genéricos y Colecciones de Datos**, conquistaremos el marco de colecciones de Java (*Java Collections Framework - JCF*), los tipos genéricos (`<T>`), los iteradores y las estructuras de datos fundamentales para construir aplicaciones escalables y de alto rendimiento.
+En la **Unidad 6: Genéricos y Colecciones de Datos**, conquistaremos los tipos genéricos (`<T>`), las clases anónimas y lambdas aplicadas a la ordenación y recorrido, el marco de colecciones de Java (*Java Collections Framework - JCF*) y las estructuras de datos fundamentales para construir aplicaciones escalables.
 
 ---
 
-## 11. Relación Curricular Oficial (CFGS DAM - Módulo 0485)
+## 10. Relación Curricular Oficial (CFGS DAM - Módulo 0485)
 
-Esta unidad cubre de forma exhaustiva los **Resultados de Aprendizaje 4 y 7** con una dedicación estimada de **30 horas lectivas**:
+Esta unidad cubre los criterios avanzados del **Resultado de Aprendizaje 4** y la totalidad del **Resultado de Aprendizaje 7** con una dedicación estimada de **30 horas lectivas**:
 
 * **RA4: Desarrolla programas organizados en clases analizando y aplicando los principios de la programación orientada a objetos.**
-  * *4.a:* Se ha reconocido la sintaxis, estructura y componentes típicos de una clase.
-  * *4.b:* Se han definido clases.
-  * *4.c:* Se han definido propiedades y métodos.
-  * *4.d:* Se han creado constructores.
   * *4.f:* Se han utilizado mecanismos para controlar la visibilidad de las clases y de sus miembros.
   * *4.g:* Se han definido y utilizado clases heredadas.
-  * *4.h:* Se han creado y utilizado métodos estáticos.
   * *4.i:* Se han definido y utilizado interfaces.
   * *4.j:* Se han creado y utilizado conjuntos y librerías de clases.
 * **RA7: Desarrolla programas aplicando características avanzadas de los lenguajes orientados a objetos y del entorno de programación.**
@@ -1929,14 +1644,14 @@ Esta unidad cubre de forma exhaustiva los **Resultados de Aprendizaje 4 y 7** co
 
 ---
 
-## 12. 📝 Boletines de Ejercicios y Retos Prácticos
+## 11. 📝 Boletines de Ejercicios y Retos Prácticos
 
 Pon a prueba los conocimientos adquiridos a través de la batería completa de 5 boletines de la unidad:
 
 | Recurso | Nivel / Enfoque | Descripción |
 | :--- | :--- | :--- |
-| [📝 **Boletín 5.1: Nivel Inicial**](/ProgramacionDAM/ud05/boletin-05-inicial/) | Básico / Consolidación | 12 ejercicios fundamentales de composición segura, refactorización de herencia errónea, `super(...)`, clases abstractas, interfaces modernas (`default`/`static`/`private`) y lambdas básicas. |
-| [✅ **Boletín 5.1: Inicial Resuelto**](/ProgramacionDAM/ud05/boletin-05-inicial-resuelto/) | Soluciones Comentadas | Código fuente completo, compilado en Java 25 LTS y explicado paso a paso de los 12 ejercicios iniciales. |
-| [🚀 **Boletín 5.2: Nivel Intermedio**](/ProgramacionDAM/ud05/boletin-05-intermedio/) | Intermedio / Aplicado | 12 problemas arquitectónicos de agregación vs. composición, jerarquías multinivel, interfaces con métodos `default`, clases anidadas y composición de lambdas. |
-| [✅ **Boletín 5.2: Intermedio Resuelto**](/ProgramacionDAM/ud05/boletin-05-intermedio-resuelto/) | Soluciones Comentadas | Soluciones comentadas y patrones de diseño aplicados para los 12 ejercicios de nivel intermedio. |
-| [🏆 **Boletín 5.3: Retos Avanzados (Extras)**](/ProgramacionDAM/ud05/boletin-05-extras/) | Avanzado / Arquitectura | 8 grandes proyectos de ingeniería (análisis de riesgos inmutables, tienda de mascotas, red logística, SOFTVETClinic, simulador de vuelo, pasarela sellada, motor de promociones y RPG táctico) + retos de CodeWars y Acepta el Reto. |
+| [📝 **Boletín 5.1: Nivel Inicial**](/ProgramacionDAM/ud05/boletin-05-inicial/) | Básico / Consolidación | 13 ejercicios fundamentales de composición segura, refactorización de herencia errónea, `super(...)`, clases abstractas, interfaces (múltiples y `default`/`static`/`private`), jerarquías selladas (`sealed`/`final`) y clases anidadas estáticas/locales. |
+| [✅ **Boletín 5.1: Inicial Resuelto**](/ProgramacionDAM/ud05/boletin-05-inicial-resuelto/) | Soluciones Comentadas | Código fuente completo, compilado en Java 25 LTS y explicado paso a paso de los 13 ejercicios iniciales. |
+| [🚀 **Boletín 5.2: Nivel Intermedio**](/ProgramacionDAM/ud05/boletin-05-intermedio/) | Intermedio / Aplicado | 13 problemas arquitectónicos de agregación vs. composición, asociación bidireccional, jerarquías multinivel, herencia entre interfaces, métodos `default`, clases anidadas e internas de instancia, y `sealed`. |
+| [✅ **Boletín 5.2: Intermedio Resuelto**](/ProgramacionDAM/ud05/boletin-05-intermedio-resuelto/) | Soluciones Comentadas | Soluciones comentadas y patrones de diseño aplicados para los 13 ejercicios de nivel intermedio. |
+| [🏆 **Boletín 5.3: Retos Avanzados (Extras)**](/ProgramacionDAM/ud05/boletin-05-extras/) | Avanzado / Arquitectura | 8 grandes proyectos de ingeniería (análisis de riesgos inmutables, tienda de mascotas, red logística, SOFTVETClinic, simulador de vuelo, pasarela sellada, motor de reglas polimórfico y RPG táctico) + entrenamiento en CodeWars y Acepta el Reto. |

@@ -1,19 +1,11 @@
 ---
 title: "Boletín 5.3: Retos Avanzados y Proyectos Integradores de POO"
-description: "8 grandes retos y proyectos completos de arquitectura orientada a objetos: Análisis de Riesgos, Inventario de Mascotas, Logística de Almacenes, Clínica Veterinaria SOFTVETClinic y Jerarquías Selladas Funcionales en Java 25 LTS."
-draft: true
-prev: false
-next: false
-sidebar:
-  order: 5
-  badge:
-    text: "Retos Extras"
-    variant: "danger"
+description: "8 grandes retos y proyectos completos de arquitectura orientada a objetos: Análisis de Riesgos, Inventario de Mascotas, Logística de Almacenes, Clínica Veterinaria SOFTVETClinic, Simulador de Vuelo, Pasarela Sellada, Motor de Promociones Polimórfico y RPG Táctico en Java 25 LTS."
 ---
 
 Bienvenido al boletín de retos avanzados y proyectos integradores de la **Unidad 5: Programación orientada a objetos avanzada**.
 
-> 💡 **Entrenamiento adicional:** En [CodeWars](https://www.codewars.com/) busca katas de nivel **6 kyu y 5 kyu** con las etiquetas `Object-oriented Programming`, `Design Patterns` y `Functional Programming`, y en [Acepta el Reto](https://www.aceptaelreto.com/) problemas de simulación y modelado de entidades. A continuación tienes **8 proyectos completos** con sus soluciones íntegras comentadas en Java 25 LTS.
+> 💡 **Entrenamiento adicional:** En [CodeWars](https://www.codewars.com/) busca katas de nivel **6 kyu y 5 kyu** con las etiquetas `Object-oriented Programming` y `Design Patterns`, y en [Acepta el Reto](https://www.aceptaelreto.com/) problemas de simulación y modelado de entidades. A continuación tienes **8 proyectos completos** con sus soluciones íntegras comentadas en Java 25 LTS.
 
 ---
 
@@ -1057,22 +1049,18 @@ public class Reto05AeronavesYVideojuego {
 
 ---
 
-### Reto 6: Pasarela Financiera con Jerarquías Selladas (`sealed`), *Pattern Matching* y *Currying* Funcional
+### Reto 6: Pasarela Financiera con Jerarquías Selladas (`sealed`), `records` y *Pattern Matching*
 
 #### Contexto y Planteamiento
-Diseña una pasarela de pagos moderna utilizando jerarquías selladas, `records` y programación funcional:
-1. Declara una interfaz sellada **`sealed interface MedioPago permits PagoTarjeta, TransferenciaSEPA, PagoCripto`** implementada por tres `records` inmutables.
-2. Implementa una función **currificada** `Function<Double, DoubleUnaryOperator> generadorComision = porcentaje -> (importe -> importe * (porcentaje / 100.0))` para preconfigurar calculadoras de comisión según el canal de pago.
-3. Procesa un array `MedioPago[] transacciones` utilizando **`instanceof` con Pattern Matching** (estudiado en §6.4) para calcular la comisión de cada medio de pago y liquidar el importe total.
+Diseña una pasarela de pagos moderna utilizando jerarquías selladas, `records` y *Pattern Matching* con `instanceof`:
+1. Declara una interfaz sellada **`sealed interface MedioPago permits PagoTarjeta, TransferenciaSEPA, PagoCripto`** con el método `double importe()`, implementada por tres `records` inmutables.
+2. Crea una clase auxiliar estática o método de liquidación que procese un array `MedioPago[] transacciones` utilizando **`instanceof` con Pattern Matching** (estudiado en §6.4) para calcular la comisión específica de cada medio de pago (`0.5 %` tarjeta nacional, `2.5 %` tarjeta internacional, `1.50 €` transferencia inmediata o `0.00 €` estándar, y `1.2 %` cripto) y liquidar el importe total.
 
 <details>
 <summary>💡 Ver Solución Comentada</summary>
 
 ```java
-import java.util.function.DoubleUnaryOperator;
-import java.util.function.Function;
-
-public class Reto06PasarelaSelladaFuncional {
+public class Reto06PasarelaSellada {
 
     // 1. Jerarquía cerrada con sealed interface y records
     public sealed interface MedioPago permits PagoTarjeta, TransferenciaSEPA, PagoCripto {
@@ -1083,15 +1071,11 @@ public class Reto06PasarelaSelladaFuncional {
     public record TransferenciaSEPA(String ibanDestino, double importe, boolean inmediata) implements MedioPago {}
     public record PagoCripto(String redBlockchain, double importe) implements MedioPago {}
 
+    private static double calcularComisionPorcentaje(double importe, double porcentaje) {
+        return importe * (porcentaje / 100.0);
+    }
+
     public static void main(String[] args) {
-        // 2. Currying funcional: Fijamos el porcentaje y obtenemos operadores especializados
-        Function<Double, DoubleUnaryOperator> generadorComision =
-                porcentaje -> (importe -> importe * (porcentaje / 100.0));
-
-        DoubleUnaryOperator comisionTarjetaNac  = generadorComision.apply(0.5); // 0.5%
-        DoubleUnaryOperator comisionTarjetaInt  = generadorComision.apply(2.5); // 2.5%
-        DoubleUnaryOperator comisionCripto      = generadorComision.apply(1.2); // 1.2%
-
         MedioPago[] transacciones = {
             new PagoTarjeta("4591", 200.0, false),
             new PagoTarjeta("8832", 500.0, true),
@@ -1100,18 +1084,18 @@ public class Reto06PasarelaSelladaFuncional {
             new PagoCripto("Ethereum-L2", 1000.0)
         };
 
-        System.out.println("=== LIQUIDACIÓN POLIMÓRFICA Y FUNCIONAL DE PAGOS ===");
+        System.out.println("=== LIQUIDACIÓN POLIMÓRFICA DE PAGOS ===");
         for (MedioPago pago : transacciones) {
-            // 3. Pattern Matching con instanceof sobre jerarquía sellada
+            // 2. Pattern Matching con instanceof sobre jerarquía sellada
             double comision = 0.0;
             if (pago instanceof PagoTarjeta t) {
                 comision = t.internacional()
-                        ? comisionTarjetaInt.applyAsDouble(t.importe())
-                        : comisionTarjetaNac.applyAsDouble(t.importe());
+                        ? calcularComisionPorcentaje(t.importe(), 2.5)
+                        : calcularComisionPorcentaje(t.importe(), 0.5);
             } else if (pago instanceof TransferenciaSEPA s) {
                 comision = s.inmediata() ? 1.50 : 0.00;
             } else if (pago instanceof PagoCripto c) {
-                comision = comisionCripto.applyAsDouble(c.importe());
+                comision = calcularComisionPorcentaje(c.importe(), 1.2);
             }
 
             System.out.printf(" -> %-58s | Comisión: %5.2f € | Total: %7.2f €%n",
@@ -1124,39 +1108,28 @@ public class Reto06PasarelaSelladaFuncional {
 
 ---
 
-### Reto 7: Motor de Promociones y Descuentos con Composición Funcional (`Predicate` y `UnaryOperator`)
+### Reto 7: Motor de Promociones y Descuentos Desacoplado con Interfaces y Clases Anidadas
 
 #### Contexto y Planteamiento
-En el diseño de plataformas de comercio electrónico modernas, las promociones comerciales cambian constantemente (rebajas de temporada, descuentos por volumen, cupones VIP, promociones 2x1). Programar estas reglas mediante extensas cadenas de `if-else` en una sola clase rompe el principio de responsabilidad única y genera un código rígido y difícil de mantener.
+En el diseño de plataformas de comercio electrónico modernas, las promociones comerciales cambian constantemente (rebajas de temporada, descuentos por volumen, cupones VIP). Programar estas reglas mediante extensas cadenas de `if-else` en una sola clase rompe el principio de responsabilidad única y genera un código rígido y difícil de mantener.
 
-Diseña un **motor funcional de promociones y descuentos desacoplado**:
+Diseña un **motor de promociones y descuentos desacoplado mediante interfaces y polimorfismo**:
 1. Modela las entidades del dominio:
    - `records` inmutables: `Articulo(String id, String nombre, double precioUnitario, String categoria)`, `LineaPedido(Articulo articulo, int cantidad)` con método `subtotal()` (`precioUnitario * cantidad`), y `Cliente(String id, String nombre, boolean esVip)`.
-   - Clase `Pedido` con `id`, `cliente`, un array `LineaPedido[] lineas` (con contador `numLineas`) y métodos para consultar:
-     - `calcularImporteBruto()`: suma de subtotales.
-     - `contarArticulosTotales()`: suma de unidades de todas las líneas.
-     - `tieneCategoria(String categoria)`: determina si alguna línea contiene artículos de esa categoría.
-2. Clase `ReglaPromocion`:
-   - Representa una oferta comercial definida por su `nombre` (`String`), una condición booleana de aplicabilidad (`Predicate<Pedido>`) y un cálculo de descuento funcional (`UnaryOperator<Double>`).
-   - Método `public double aplicar(Pedido p, double totalActual)`: si la condición se cumple, aplica el operador de descuento sobre `totalActual`; de lo contrario, devuelve `totalActual` sin cambios.
-3. Clase `MotorPromociones`:
+   - Clase `Pedido` con `id`, `cliente`, un array `LineaPedido[] lineas` (con contador `numLineas`) y métodos para consultar `calcularImporteBruto()`, `contarArticulosTotales()` y `tieneCategoria(String categoria)`.
+2. Interfaz **`ReglaPromocion`**:
+   - Declara `String getNombre()`, `boolean esAplicable(Pedido pedido)` y `double aplicarDescuento(double importeActual)`.
+   - Incluye un método **`default double evaluar(Pedido pedido, double importeActual)`** que compruebe `esAplicable(pedido)` y, si procede, invoque polimórficamente a `aplicarDescuento(importeActual)` mostrando el ahorro.
+3. Clase **`MotorPromociones`**:
    - Mantiene un array `ReglaPromocion[] reglas` con contador `numReglas`.
-   - Permite registrar reglas comerciales independientes y componer condiciones mediante `.and()` / `.or()` de `Predicate` y encadenar transformaciones con `.andThen()`.
-   - Método `public double liquidarPedido(Pedido pedido)`: aplica secuencialmente todas las reglas activas acumulando los descuentos autorizados y mostrando un desglose legible.
-
-:::tip[Pista Funcional]
-Utiliza `UnaryOperator<Double>` (que extiende de `Function<Double, Double>`) para modelar reducciones como:
-`importe -> importe * 0.90` (descuento del 10%) o `importe -> importe - 15.0`.
-:::
+   - Declara en su interior las implementaciones como **clases estáticas anidadas** (`ReglaVipPerifericos` y `ReglaBonoVolumen`).
+   - Método `public double liquidarPedido(Pedido pedido)`: aplica polimórficamente todas las reglas registradas acumulando los descuentos.
 
 <details>
 <summary>💡 Ver Solución Comentada en Java 25 LTS</summary>
 
 ```java
 import java.util.Arrays;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 
 public class Reto07MotorPromociones {
 
@@ -1209,33 +1182,54 @@ public class Reto07MotorPromociones {
         public LineaPedido[] getLineas() { return Arrays.copyOf(this.lineas, this.numLineas); }
     }
 
-    public static class ReglaPromocion {
-        private final String nombre;
-        private final Predicate<Pedido> condicion;
-        private final UnaryOperator<Double> operadorDescuento;
+    public interface ReglaPromocion {
+        String getNombre();
+        boolean esAplicable(Pedido pedido);
+        double aplicarDescuento(double importeActual);
 
-        public ReglaPromocion(String nombre, Predicate<Pedido> condicion, UnaryOperator<Double> operadorDescuento) {
-            this.nombre = nombre;
-            this.condicion = condicion;
-            this.operadorDescuento = operadorDescuento;
-        }
-
-        public double aplicar(Pedido pedido, double importeActual) {
-            if (condicion.test(pedido)) {
-                double nuevoImporte = operadorDescuento.apply(importeActual);
+        default double evaluar(Pedido pedido, double importeActual) {
+            if (esAplicable(pedido)) {
+                double nuevoImporte = aplicarDescuento(importeActual);
                 double ahorro = importeActual - nuevoImporte;
-                System.out.printf("   [+] Aplicada promo '%s' -> Ahorro: %.2f €%n", nombre, ahorro);
+                System.out.printf("   [+] Aplicada promo '%s' -> Ahorro: %.2f €%n", getNombre(), ahorro);
                 return nuevoImporte;
             }
             return importeActual;
         }
-
-        public String getNombre() { return nombre; }
     }
 
     public static class MotorPromociones {
         private final ReglaPromocion[] reglas = new ReglaPromocion[20];
         private int numReglas = 0;
+
+        // Implementaciones encapsuladas como clases estáticas anidadas
+        public static class ReglaVipPerifericos implements ReglaPromocion {
+            @Override public String getNombre() { return "VIP + Periféricos (10% y -5€)"; }
+
+            @Override
+            public boolean esAplicable(Pedido pedido) {
+                return pedido.getCliente().esVip() && pedido.tieneCategoria("Periféricos");
+            }
+
+            @Override
+            public double aplicarDescuento(double importeActual) {
+                return Math.max(0.0, (importeActual * 0.90) - 5.0);
+            }
+        }
+
+        public static class ReglaBonoVolumen implements ReglaPromocion {
+            @Override public String getNombre() { return "Bono Volumen o >100€ (-15€)"; }
+
+            @Override
+            public boolean esAplicable(Pedido pedido) {
+                return pedido.calcularImporteBruto() > 100.0 || pedido.contarArticulosTotales() > 5;
+            }
+
+            @Override
+            public double aplicarDescuento(double importeActual) {
+                return Math.max(0.0, importeActual - 15.0);
+            }
+        }
 
         public void registrarRegla(ReglaPromocion regla) {
             if (regla != null && this.numReglas < this.reglas.length) {
@@ -1250,7 +1244,7 @@ public class Reto07MotorPromociones {
 
             double importeNeto = importeBruto;
             for (int i = 0; i < this.numReglas; i++) {
-                importeNeto = this.reglas[i].aplicar(pedido, importeNeto);
+                importeNeto = this.reglas[i].evaluar(pedido, importeNeto);
             }
 
             System.out.printf(">>> Total final a pagar: %.2f € (Ahorro total: %.2f €)%n",
@@ -1261,51 +1255,25 @@ public class Reto07MotorPromociones {
 
     public static void main(String[] args) {
         MotorPromociones motor = new MotorPromociones();
+        motor.registrarRegla(new MotorPromociones.ReglaVipPerifericos());
+        motor.registrarRegla(new MotorPromociones.ReglaBonoVolumen());
 
-        // Predicados reutilizables para componer reglas con .and() y .or()
-        Predicate<Pedido> esVip = p -> p.getCliente().esVip();
-        Predicate<Pedido> supera100 = p -> p.calcularImporteBruto() > 100.0;
-        Predicate<Pedido> packVolumen = p -> p.contarArticulosTotales() > 5;
-        Predicate<Pedido> llevaPerifericos = p -> p.tieneCategoria("Periféricos");
-
-        // Composición de operadores con andThen (10% descuento + 5€ extra)
-        Function<Double, Double> desc10 = importe -> importe * 0.90;
-        Function<Double, Double> menos5 = importe -> Math.max(0.0, importe - 5.0);
-        UnaryOperator<Double> promoVipCompuesta = x -> desc10.andThen(menos5).apply(x);
-
-        // Regla 1 (compuesta con .and() y .andThen()): VIP que además compra Periféricos
-        motor.registrarRegla(new ReglaPromocion(
-                "VIP + Periféricos (10% y -5€)",
-                esVip.and(llevaPerifericos),
-                promoVipCompuesta
-        ));
-
-        // Regla 2 (compuesta con .or()): Supera 100€ o lleva más de 5 artículos
-        motor.registrarRegla(new ReglaPromocion(
-                "Bono Volumen o >100€ (-15€)",
-                supera100.or(packVolumen),
-                importe -> Math.max(0.0, importe - 15.0)
-        ));
-
-        // Artículos de prueba
         Articulo teclado = new Articulo("A1", "Teclado Mecánico", 60.0, "Periféricos");
         Articulo raton   = new Articulo("A2", "Ratón Gaming", 30.0, "Periféricos");
         Articulo cable   = new Articulo("A3", "Cable USB-C", 5.0, "Accesorios");
 
-        // Pedido 1: Cliente VIP que gasta 165€ con 6 artículos
         Cliente vip = new Cliente("C1", "Elena Morales", true);
         Pedido pedido1 = new Pedido("PED-2025-01", vip);
-        pedido1.agregarLinea(teclado, 2); // 120€
-        pedido1.agregarLinea(raton, 1);   // 30€
-        pedido1.agregarLinea(cable, 3);   // 15€ -> Total 165€ (6 artículos)
+        pedido1.agregarLinea(teclado, 2);
+        pedido1.agregarLinea(raton, 1);
+        pedido1.agregarLinea(cable, 3);
 
         motor.liquidarPedido(pedido1);
 
-        // Pedido 2: Cliente estándar con compra pequeña
         Cliente normal = new Cliente("C2", "Marcos Ruiz", false);
         Pedido pedido2 = new Pedido("PED-2025-02", normal);
-        pedido2.agregarLinea(raton, 1); // 30€
-        pedido2.agregarLinea(cable, 1); // 5€ -> Total 35€ (2 artículos)
+        pedido2.agregarLinea(raton, 1);
+        pedido2.agregarLinea(cable, 1);
 
         motor.liquidarPedido(pedido2);
     }
@@ -1607,21 +1575,21 @@ public class Reto08CombateTacticoRPG {
 
 Si quieres seguir entrenando el diseño orientado a objetos avanzado, el polimorfismo con clases abstractas e interfaces y las expresiones lambda en plataformas de programación competitiva, aquí tienes una selección de problemas con pistas de enfoque:
 
-### 1. [CodeWars](https://www.codewars.com/) — Katas de POO Avanzada y Funcional (6 kyu – 5 kyu)
+### 1. [CodeWars](https://www.codewars.com/) — Katas de POO Avanzada y Patrones (6 kyu – 5 kyu)
 
 * **Kata recomendada: *PaginationHelper* / *Design a Simple Automaton* (etiqueta `Object-oriented Programming`)**
   * **Pista de diseño:** Separa el estado interno (inmutable siempre que sea posible) de los métodos de consulta y aplica copias defensivas si recibes arrays mutables en el constructor.
 * **Kata recomendada: *Playing with Shapes* / *Interactive Dictionary* (etiqueta `Object-oriented Programming`)**
   * **Pista de diseño:** Crea una clase abstracta base `Figura` con un método abstracto `double area()` y subclases concretas (`Circulo`, `Rectangulo`, `Triangulo`), almacenándolas en un array polimórfico `Figura[]` para procesarlas con ligadura dinámica sin `if/else` de tipos.
-* **Kata recomendada: *Currying vs. Partial Application* / *Function Composition* (etiqueta `Functional Programming`)**
-  * **Pista de diseño:** Encadena predicados con `Predicate.and(...)` y `Predicate.or(...)`, y combina transformaciones con `Function.andThen(...)` / `Function.compose(...)` sin mutar el array original.
+* **Kata recomendada: *State / Strategy Pattern* / *Vending Machine* (etiqueta `Design Patterns`)**
+  * **Pista de diseño:** Modela los distintos estados o estrategias como clases concretas que implementen una misma interfaz común, evitando cadenas largas de `if-else` mediante polimorfismo.
 
 ### 2. [Acepta el Reto](https://www.aceptaelreto.com/) — Modelado de Entidades y Simulación con Jerarquías
 
 * **Problema 141 — *Paréntesis balanceados* / Problemas de simulación de tableros y vehículos**
-  * **Pista de diseño:** Modela los elementos del dominio mediante una jerarquía de clases o interfaz común (por ejemplo, `ElementoTablero` o `ReglaValidacion` funcional con `Predicate<String>`) y trabaja con arrays de objetos encapsulados dentro de una clase gestora.
+  * **Pista de diseño:** Modela los elementos del dominio mediante una jerarquía de clases o interfaz común (por ejemplo, `ElementoTablero` o `ReglaValidacion`) y trabaja con arrays de objetos encapsulados dentro de una clase gestora.
 * **Problema 245 — *Los Dalton* / Problemas de validación de series**
-  * **Pista de diseño:** Encapsula la lógica de comprobación en interfaces funcionales (`BiPredicate<Long, Long>`) para reutilizar el mismo motor de recorrido de arrays tanto para comprobar orden estrictamente creciente como estrictamente decreciente.
+  * **Pista de diseño:** Encapsula la lógica de comprobación en una interfaz `ComparadorSecuencia` con dos implementaciones (`OrdenCreciente` y `OrdenDecreciente`) para reutilizar el mismo motor de recorrido de arrays.
 
 ---
 

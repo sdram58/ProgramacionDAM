@@ -400,6 +400,106 @@ Los arrays en Java sí necesitan conocer su tipo exacto en tiempo de ejecución 
 * **Excepciones:** una clase genérica no puede heredar de `Exception` ni `Throwable`, ni se puede escribir `catch (T e)`. Sí es válido usar `throws T` en la cabecera de un método cuando `<T extends Exception>`.
 * **Sobrecarga (*Overloading*):** no pueden coexistir en la misma clase `void print(Set<String> s)` y `void print(Set<Integer> i)` porque tras el borrado de tipos ambos métodos tendrían exactamente la misma firma `void print(Set s)`.
 
+### 2.8. Clases Anónimas, Interfaces Funcionales (`@FunctionalInterface`), Lambdas (`->`) y Referencias a Métodos (`::`)
+
+Ahora que dominamos los tipos genéricos (`<T>`), podemos dar el salto a las herramientas que utiliza el *Java Collections Framework* para definir comparadores, filtros y tareas al vuelo sin escribir decenas de clases auxiliares.
+
+#### A) Clases Anónimas (*Anonymous Inner Classes*)
+Cuando necesitamos pasar a un método un objeto que implemente una interfaz (o extienda una clase) una sola vez, una **clase anónima** nos permite **definir una clase sin nombre e instanciar un único objeto de ella en una misma expresión**:
+
+```java
+new NombreInterfazOClase(argumentosConstructor) {
+    // Cuerpo de la clase anónima: métodos @Override
+};
+```
+
+Observa cómo filtramos un array utilizando la interfaz funcional genérica `Predicate<Integer>` (`boolean test(Integer t)`):
+
+```java
+import java.util.function.Predicate;
+
+public class DemoClasesAnonimas {
+
+    static void imprimirSi(int[] datos, Predicate<Integer> condicion) {
+        for (int n : datos) {
+            if (condicion.test(n)) {
+                System.out.print(n + " ");
+            }
+        }
+        System.out.println();
+    }
+
+    public static void main(String[] args) {
+        int[] numeros = {1, 5, 8, 15, 50};
+
+        // Clase Anónima 1: implementa Predicate<Integer> al vuelo para mostrar pares
+        System.out.print("Pares: ");
+        imprimirSi(numeros, new Predicate<Integer>() {
+            @Override
+            public boolean test(Integer n) {
+                return n % 2 == 0;
+            }
+        }); // Salida: 8 50
+    }
+}
+```
+
+#### B) Interfaces Funcionales (`@FunctionalInterface`) y Descriptor de Función
+Una **interfaz funcional** es cualquier interfaz que declare **exactamente UN único método abstracto** pendiente de implementar (como `Comparable<T>`, `Comparator<T>`, `Predicate<T>` o `Runnable`).
+
+:::note[Cómo contabilizar el único método abstracto]
+Para saber si una interfaz es funcional, cuenta únicamente sus métodos `abstract` propios. **NO cuentan** en el límite:
+1. Los métodos con implementación por defecto (**`default`**).
+2. Los métodos estáticos (**`static`**).
+3. Los métodos abstractos cuya firma coincida exactamente con algún método público de **`java.lang.Object`** (como `boolean equals(Object)` o `String toString()`).
+:::
+
+```java
+@FunctionalInterface
+public interface Calculador {
+    int operar(int a, int b); // Único método abstracto -> Descriptor: (int, int) -> int
+
+    default void mostrarInfo() { System.out.println("Calculador activo"); }
+    @Override String toString(); // Pertenece a java.lang.Object
+}
+```
+
+#### C) Sintaxis y Uso de las Expresiones Lambda (`->`)
+Una **expresión lambda** es una función anónima concisa que implementa el único método abstracto de una interfaz funcional: `(lista_de_parámetros) -> cuerpo_de_la_lambda`.
+
+```java
+int[] numeros = {1, 5, 8, 15, 50};
+
+// El compilador infiere que 'n' es Integer y que devuelve el booleano de la expresión:
+imprimirSi(numeros, n -> n % 2 == 0); // Salida: 8 50
+imprimirSi(numeros, n -> n >= 10);    // Salida: 15 50
+```
+
+| Caso | Sintaxis permitida | Ejemplo válido |
+| :--- | :--- | :--- |
+| **Sin parámetros** | Paréntesis vacíos `()` **obligatorios** | `() -> System.out.println("Hola")` |
+| **1 solo parámetro (tipo inferido)** | Paréntesis **opcionales** | `s -> s.length()` o `(s) -> s.length()` |
+| **2 o más parámetros** | Paréntesis **obligatorios** | `(a, b) -> a + b` |
+| **Tipos explícitos en parámetros** | Si pones el tipo a uno, debes ponerlo a todos y usar `()` | `(int a, int b) -> a + b` |
+| **Cuerpo de 1 sola expresión** | Sin llaves `{}` y **prohibido escribir `return`** (retorno automático) | `x -> x * 2` |
+| **Cuerpo de bloque** | Con llaves `{ ... }`, puntos y comas `;` y **`return` explícito** | `(int x) -> { int r = x * 2; return r; }` |
+
+> **⚠️ Dos detalles clave de las Lambdas:**
+> 1. **Captura de variables locales:** Una lambda solo puede leer variables locales del método envolvente si son **`final` o *efectivamente finales***.
+> 2. **El significado de `this`:** Dentro de una clase anónima, `this` se refiere a la propia instancia anónima; **dentro de una expresión lambda, `this` se refiere al objeto de la clase externa** donde está escrita.
+
+#### D) Referencias a Métodos y Constructores (`::`)
+Cuando una expresión lambda no hace más que **llamar directamente a un método que ya existe**, podemos escribirla de forma más limpia con **`::`** (`ClaseOObjeto::nombreMetodo`, sin paréntesis):
+
+| Tipo de Referencia | Expresión Lambda Equivalente | Sintaxis con `::` | Ejemplo real |
+| :--- | :--- | :--- | :--- |
+| **1. A un método estático** | `(args) -> Clase.metodoEstatico(args)` | `Clase::metodoEstatico` | `(String s) -> Integer.parseInt(s)` → **`Integer::parseInt`** |
+| **2. A un método de instancia de un tipo arbitrario** | `(obj, resto) -> obj.metodoInstancia(resto)` | `ClaseDelObj::metodoInstancia` | `(JugadorFutbol j) -> j.getEdad()` → **`JugadorFutbol::getEdad`**<br/>`(s1, s2) -> s1.compareToIgnoreCase(s2)` → **`String::compareToIgnoreCase`** |
+| **3. A un método de instancia de un objeto existente** | `(args) -> miObjeto.metodoInstancia(args)` | `miObjeto::metodoInstancia` | `(String s) -> System.out.println(s)` → **`System.out::println`** |
+| **4. A un constructor** | `(args) -> new Clase(args)` | `Clase::new` | `String[]::new` (en `lista.toArray(String[]::new)`) |
+
+> **💡 Atajo en IntelliJ IDEA:** Pulsa **`Alt + Enter`** sobre cualquier clase anónima de una interfaz funcional para convertirla automáticamente en expresión lambda (`Replace with lambda`) o en referencia a método (`Replace with method reference`).
+
 ---
 
 ## 3. Iteradores y Recorrido de Colecciones

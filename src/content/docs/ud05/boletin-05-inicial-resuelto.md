@@ -1,17 +1,9 @@
 ---
 title: "Solucionario 5.1: Ejercicios Iniciales Resueltos"
-description: "Soluciones completas y comentadas de los 12 ejercicios iniciales de la Unidad 5 (POO Avanzada) en Java 25 LTS."
-draft: true
-prev: false
-next: false
-sidebar:
-  order: 2
-  badge:
-    text: "Solucionario Inicial"
-    variant: "success"
+description: "Soluciones completas y comentadas de los 13 ejercicios iniciales de la Unidad 5 (POO Avanzada) en Java 25 LTS."
 ---
 
-A continuación se presentan las soluciones íntegras, comentadas y ejecutables de los **12 ejercicios** del [Boletín 5.1 Inicial](/ProgramacionDAM/ud05/boletin-05-inicial/).
+A continuación se presentan las soluciones íntegras, comentadas y ejecutables de los **13 ejercicios** del [Boletín 5.1 Inicial](/ProgramacionDAM/ud05/boletin-05-inicial/).
 
 ---
 
@@ -870,97 +862,212 @@ public class Ej10InterfacesModernas {
 
 ---
 
-### Ejercicio 11: Auditoría de Interfaces Funcionales y Expresiones Lambda
-
-#### Análisis Razonado
-* **Bloque A:**
-  - `Adder` **SÍ es funcional:** declara un único método abstracto `int add(int, int)`.
-  - `SmartAdder` **NO es funcional:** hereda `add(int, int)` de `Adder` y añade `add(double, double)` (tiene 2 métodos abstractos sobrecargados).
-  - `Nada` **NO es funcional:** tiene 0 métodos abstractos (necesita exactamente 1).
-* **Bloque B:**
-  - `I1` **SÍ es funcional:** su método `cabeMas()` es `default` (ya tiene implementación), por lo que solo queda **1 método abstracto** (`void carga(int kg)`).
-  - `I2` **SÍ es funcional:** el método `String toString()` coincide exactamente con la firma de un método público de `java.lang.Object` (todas las clases ya lo tienen implementado por herencia de `Object`), por lo que solo queda **1 método abstracto real** (`int maximo(int n1, int n2)`).
+### Ejercicio 11: Jerarquías Selladas (`sealed`, `permits`, `non-sealed`) y Bloqueo con `final`
 
 ```java
-public class Ej11InterfacesFuncionales {
+public class Ej11JerarquiaSellada {
 
-    @FunctionalInterface
-    interface I1 {
-        void carga(int kg);
-        default boolean cabeMas() { return true; }
+    public static abstract sealed class Envio permits EnvioEstandar, EnvioUrgente, EnvioInternacional {
+        protected final String codigo;
+
+        public Envio(String codigo) {
+            this.codigo = codigo;
+        }
+
+        public String getCodigo() { return this.codigo; }
+        public abstract double calcularCoste(double pesoKg);
     }
 
-    @FunctionalInterface
-    interface I2 {
-        int maximo(int n1, int n2);
-        @Override String toString();
+    public static final class EnvioEstandar extends Envio {
+        public EnvioEstandar(String codigo) { super(codigo); }
+
+        @Override
+        public double calcularCoste(double pesoKg) {
+            return 3.50 + 1.20 * pesoKg;
+        }
+    }
+
+    public static final class EnvioUrgente extends Envio {
+        public EnvioUrgente(String codigo) { super(codigo); }
+
+        public final String getPrioridad() { return "24H"; }
+
+        @Override
+        public double calcularCoste(double pesoKg) {
+            return 7.00 + 2.50 * pesoKg;
+        }
+    }
+
+    public static non-sealed class EnvioInternacional extends Envio {
+        protected final String pais;
+
+        public EnvioInternacional(String codigo, String pais) {
+            super(codigo);
+            this.pais = pais;
+        }
+
+        @Override
+        public double calcularCoste(double pesoKg) {
+            return 15.00 + 4.00 * pesoKg;
+        }
+    }
+
+    // Permitido porque EnvioInternacional se declaró non-sealed
+    public static class EnvioAduanero extends EnvioInternacional {
+        public EnvioAduanero(String codigo, String pais) { super(codigo, pais); }
+
+        @Override
+        public double calcularCoste(double pesoKg) {
+            return super.calcularCoste(pesoKg) + 12.00;
+        }
     }
 
     public static void main(String[] args) {
-        // Expresión lambda para I1 (Descriptor: int -> void)
-        I1 camion = kg -> System.out.println("Cargando " + kg + " kg en la bodega.");
-        camion.carga(1500);
-        System.out.println("¿Cabe más carga? " + camion.cabeMas());
+        Envio[] envios = {
+            new EnvioEstandar("EST-01"),
+            new EnvioUrgente("URG-02"),
+            new EnvioInternacional("INT-03", "Francia"),
+            new EnvioAduanero("ADU-04", "Japón")
+        };
 
-        // Expresión lambda para I2 (Descriptor: (int, int) -> int)
-        I2 comparadorMax = (a, b) -> (a >= b) ? a : b;
-        System.out.println("Máximo entre 42 y 89: " + comparadorMax.maximo(42, 89));
+        for (Envio e : envios) {
+            System.out.printf("%s (%s) -> Coste 3 kg: %.2f €%n",
+                    e.getCodigo(), e.getClass().getSimpleName(), e.calcularCoste(3.0));
+        }
     }
 }
 ```
 
 ---
 
-### Ejercicio 12: Transformación de Lambdas a Referencias a Métodos y Constructores (`::`)
+### Ejercicio 12: Clases Anidadas Estáticas (`static class`) y Clases Locales
 
 ```java
-import java.util.Arrays;
-import java.util.function.BiFunction;
-import java.util.function.BiPredicate;
-import java.util.function.Function;
-import java.util.function.Supplier;
+public class Ej12ClasesAnidadas {
 
-public class Ej12ReferenciasMetodos {
+    public static class PedidoSimple {
+        private final String cliente;
 
-    public static class Fruta {
-        private String color;
-        private int peso;
-
-        public Fruta() { this("Verde", 100); }
-        public Fruta(int peso) { this("Verde", peso); }
-        public Fruta(String color, int peso) {
-            this.color = color;
-            this.peso = peso;
+        public PedidoSimple(String cliente) {
+            if (!ValidadorCliente.esValido(cliente)) {
+                throw new IllegalArgumentException("El nombre del cliente es obligatorio.");
+            }
+            this.cliente = cliente.trim();
         }
 
-        @Override
-        public String toString() {
-            return String.format("Fruta[%s, %dg]", this.color, this.peso);
+        // Clase anidada estática privada (helper interno)
+        private static class ValidadorCliente {
+            static boolean esValido(String nombre) {
+                return nombre != null && !nombre.isBlank();
+            }
+        }
+
+        // Clase anidada estática pública (instanciable sin objeto PedidoSimple previo)
+        public static class Resumen {
+            private final String cliente;
+            private final double total;
+
+            public Resumen(String cliente, double total) {
+                this.cliente = cliente;
+                this.total = total;
+            }
+
+            @Override
+            public String toString() {
+                return String.format("Resumen[cliente=%s, total=%.2f €]", this.cliente, this.total);
+            }
+        }
+
+        public void imprimirTicket(double importeBase) {
+            double iva = 0.21; // Variable local efectivamente final
+
+            // Clase interna local dentro del método
+            class FormateadorTicket {
+                public void mostrar() {
+                    double total = importeBase * (1 + iva);
+                    System.out.printf("Ticket para %s -> Base: %.2f € | Total (IVA 21%%): %.2f €%n",
+                            cliente, importeBase, total);
+                }
+            }
+
+            FormateadorTicket formateador = new FormateadorTicket();
+            formateador.mostrar();
         }
     }
 
     public static void main(String[] args) {
-        // 1. Referencia a método estático (Clase::metodoEstatico)
-        Function<String, Integer> strToInt = Integer::parseInt;
-        System.out.println("1. String a Integer: " + (strToInt.apply("2025") + 1));
+        PedidoSimple pedido = new PedidoSimple("Ana Torres");
+        pedido.imprimirTicket(100.0);
 
-        // 2. Referencia a método de instancia de un tipo arbitrario (Clase::metodoInstancia)
-        BiPredicate<String, String> contiene = String::contains;
-        System.out.println("2. ¿'Programación Java' contiene 'Java'? " + contiene.test("Programación Java", "Java"));
+        PedidoSimple.Resumen resumen = new PedidoSimple.Resumen("Ana Torres", 121.0);
+        System.out.println(resumen);
+    }
+}
+```
 
-        // 3. Ordenación de un array con referencia a método String::compareToIgnoreCase
-        String[] letras = {"b", "A", "d", "C"};
-        Arrays.sort(letras, String::compareToIgnoreCase);
-        System.out.println("3. Ordenadas sin importar mayúsculas: " + Arrays.toString(letras));
+---
 
-        // 4. Referencias a constructores (Fruta::new) con 0, 1 y 2 parámetros
-        Supplier<Fruta> ctorVacio = Fruta::new;
-        Function<Integer, Fruta> ctorPeso = Fruta::new;
-        BiFunction<String, Integer, Fruta> ctorCompleto = Fruta::new;
+### Ejercicio 13: Múltiples Interfaces y Constantes de Interfaz (`Conectable` y `Actualizable` — Apdo. 5.1)
 
-        System.out.println("4a. Supplier:   " + ctorVacio.get());
-        System.out.println("4b. Function:   " + ctorPeso.apply(220));
-        System.out.println("4c. BiFunction: " + ctorCompleto.apply("Roja", 175));
+```java
+public class Ej13MultiplesInterfaces {
+
+    public interface Conectable {
+        int PUERTO_DEFECTO = 8080; // Implícitamente public static final
+
+        void conectar(String red); // Implícitamente public abstract
+        void desconectar();
+    }
+
+    public interface Actualizable {
+        void instalarActualizacion(String version);
+    }
+
+    public static class DispositivoBase {
+        protected final String nombre;
+
+        public DispositivoBase(String nombre) {
+            this.nombre = nombre;
+        }
+    }
+
+    public static class AltavozInteligente extends DispositivoBase implements Conectable, Actualizable {
+        private String versionFirmware = "1.0.0";
+
+        public AltavozInteligente(String nombre) {
+            super(nombre);
+        }
+
+        @Override
+        public void conectar(String red) {
+            System.out.printf("🔊 '%s' conectado a '%s' por el puerto %d.%n",
+                    this.nombre, red, Conectable.PUERTO_DEFECTO);
+        }
+
+        @Override
+        public void desconectar() {
+            System.out.printf("🔌 '%s' desconectado.%n", this.nombre);
+        }
+
+        @Override
+        public void instalarActualizacion(String version) {
+            this.versionFirmware = version;
+            System.out.printf("⬆️ '%s' actualizado a firmware v%s.%n", this.nombre, this.versionFirmware);
+        }
+    }
+
+    public static void main(String[] args) {
+        AltavozInteligente altavoz = new AltavozInteligente("Echo Salón");
+
+        // Polimorfismo a través de cada interfaz
+        Conectable c = altavoz;
+        c.conectar("WiFi-Casa");
+
+        Actualizable a = altavoz;
+        a.instalarActualizacion("2.4.1");
+
+        c.desconectar();
+        System.out.println("Puerto estándar: " + Conectable.PUERTO_DEFECTO);
     }
 }
 ```

@@ -66,13 +66,13 @@ hero:
     <a class="unit-link" href="/ProgramacionDAM/ud04/">Ver unidad →</a>
   </div>
 
-  <div class="unit-card unit-card-disabled" style="border: 1px dashed var(--sl-color-gray-4); border-radius: 8px; padding: 1.25rem;">
+  <div class="unit-card" style="border: 1px solid var(--sl-color-accent); border-radius: 8px; padding: 1.25rem; background: rgba(45, 138, 78, 0.06);">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.5rem;">
       <h3 style="margin: 0; font-size: 1.2rem;">🧬 05. Programación orientada a objetos avanzada</h3>
-      <span class="unit-badge-unavailable">🔒 No disponible</span>
+      <span class="unit-badge-available">Disponible</span>
     </div>
-    <p><strong>RA4, RA7 (30 h)</strong> — Herencia, clases abstractas, interfaces, polimorfismo, ligadura dinámica, miembros estáticos y modelado de dominio con diagramas de clases UML.</p>
-    <span class="unit-link-disabled">🔒 No disponible</span>
+    <p><strong>RA4, RA7 (30 h)</strong> — Relaciones entre clases y UML, composición y copia segura, herencia con <code>super</code>, clases abstractas, interfaces modernas, polimorfismo, ligadura dinámica, jerarquías selladas (<code>sealed</code>) y clases anidadas.</p>
+    <a class="unit-link" href="/ProgramacionDAM/ud05/">Ver unidad →</a>
   </div>
 
   <div class="unit-card unit-card-disabled" style="border: 1px dashed var(--sl-color-gray-4); border-radius: 8px; padding: 1.25rem;">
@@ -149,6 +149,9 @@ Accede a las relaciones de problemas prácticos clasificados por nivel de dificu
 * **[Unidad 04: Boletín Inicial](/ProgramacionDAM/ud04/boletin-04-inicial/)** | **[Resuelto](/ProgramacionDAM/ud04/boletin-04-inicial-resuelto/)** · *(Descargar: [PDF](/ProgramacionDAM/pdf/ud04/Boletin-04-Inicial.pdf) · [PDF Soluciones](/ProgramacionDAM/pdf/ud04/Boletin-04-Inicial-Resuelto.pdf))*
 * **[Unidad 04: Boletín Intermedio](/ProgramacionDAM/ud04/boletin-04-intermedio/)** | **[Resuelto](/ProgramacionDAM/ud04/boletin-04-intermedio-resuelto/)** · *(Descargar: [PDF](/ProgramacionDAM/pdf/ud04/Boletin-04-Intermedio.pdf) · [PDF Soluciones](/ProgramacionDAM/pdf/ud04/Boletin-04-Intermedio-Resuelto.pdf))*
 * **[Unidad 04: Retos Extras](/ProgramacionDAM/ud04/boletin-04-extras/)** · *(Descargar: [PDF](/ProgramacionDAM/pdf/ud04/Boletin-04-Extras-Retos.pdf))*
+* **[Unidad 05: Boletín Inicial](/ProgramacionDAM/ud05/boletin-05-inicial/)** | **[Resuelto](/ProgramacionDAM/ud05/boletin-05-inicial-resuelto/)** · *(Descargar: [PDF](/ProgramacionDAM/pdf/ud05/Boletin-05-Inicial.pdf) · [PDF Soluciones](/ProgramacionDAM/pdf/ud05/Boletin-05-Inicial-Resuelto.pdf))*
+* **[Unidad 05: Boletín Intermedio](/ProgramacionDAM/ud05/boletin-05-intermedio/)** | **[Resuelto](/ProgramacionDAM/ud05/boletin-05-intermedio-resuelto/)** · *(Descargar: [PDF](/ProgramacionDAM/pdf/ud05/Boletin-05-Intermedio.pdf) · [PDF Soluciones](/ProgramacionDAM/pdf/ud05/Boletin-05-Intermedio-Resuelto.pdf))*
+* **[Unidad 05: Retos Extras](/ProgramacionDAM/ud05/boletin-05-extras/)** · *(Descargar: [PDF](/ProgramacionDAM/pdf/ud05/Boletin-05-Extras-Retos.pdf))*
 
 ---
 
