@@ -10,10 +10,10 @@ next: false
 
 Al finalizar esta unidad didáctica serás capaz de:
 
-* Comprender los principios de la **programación funcional y declarativa** (funciones puras, inmutabilidad, ausencia de efectos secundarios y composición de funciones) frente al enfoque imperativo tradicional, así como la clasificación de los **lenguajes multiparadigma y sistemas de tipos**.
+* Comprender los principios de la **programación funcional y declarativa** (funciones puras, inmutabilidad, ausencia de efectos secundarios y composición de funciones), así como dominar las **interfaces funcionales (`@FunctionalInterface`)**, las **expresiones lambda (`->`)**, las **referencias a métodos (`::`)** y el catálogo estándar `java.util.function`.
 * Distinguir conceptual y técnicamente una **Colección (`Collection<E>`)** de un **Flujo de datos (`Stream<T>`)**, dominando la arquitectura de un *pipeline* (origen, operaciones intermedias perezosas y operación terminal) y la iteración interna.
 * Diseñar APIs robustas libres de `NullPointerException` utilizando la clase contenedora **`Optional<T>`** (`of`, `ofNullable`, ` empty`, `orElse`, `orElseGet`, `orElseThrow`, `filter`, `map` y `flatMap` en cascada).
-* Generar flujos de datos desde colecciones, valores, arrays, ficheros (`Files.lines`) y generadores funcionales infinitos (**`Stream.iterate`** y **`Stream.generate`**).
+* Generar flujos de datos desde colecciones, valores, arrays, cadenas multilínea (`String.lines`) y generadores funcionales infinitos (**`Stream.iterate`** y **`Stream.generate`**).
 * Encadenar operaciones de **filtrado y recorte** (`filter`, `distinct`, `limit`, `skip`, `takeWhile`, `dropWhile`), **transformación y aplanamiento** (`map`, `flatMap`), **ordenación** (`sorted`), **coincidencia en cortocircuito** (`anyMatch`, `allMatch`, `noneMatch`, `findFirst`, `findAny`) y **reducción** (`reduce`), aprovechando los **Streams numéricos especializados** (`IntStream`, `LongStream`, `DoubleStream`).
 * Dominar la recolección avanzada de datos con **`Collectors`** (`toList`, `toSet`, `toMap`, `joining`, `summarizingInt`, agrupaciones multinivel con **`groupingBy`** y particiones con **`partitioningBy`**) e implementar tus propios colectores mediante la interfaz **`Collector<T, A, R>`**.
 * Acelerar el procesamiento masivo en memoria mediante **Streams Paralelos (`parallelStream()`)** y construir aplicaciones concurrentes y asíncronas no bloqueantes con **`ExecutorService`**, **`Callable<V>`**, **`Future<V>`** y **`CompletableFuture<T>`**.
@@ -57,7 +57,57 @@ Hoy en día la mayoría de los lenguajes líderes (**Java, Python, C#, Kotlin, J
 * **Estático vs. Dinámico:** en el **tipado estático** (**Java, C#, C++, Haskell**) los tipos se asocian a las variables y se verifican en **tiempo de compilación**; en el **tipado dinámico** (**Python, JavaScript, Ruby**) los tipos se asocian a los valores en **tiempo de ejecución**. Así, **Java es un lenguaje de tipado fuerte y estático**, mientras que **Python es de tipado fuerte y dinámico**.
 :::
 
-### 1.2. El Paquete `java.util.function`, Especializaciones Primitivas y Composición Funcional
+### 1.2. Interfaces Funcionales (`@FunctionalInterface`) y Expresiones Lambda (`->`)
+
+En Java, las funciones no flotan sueltas fuera de las clases: bajo el capó, toda expresión lambda es la implementación concisa del único método abstracto de una **interfaz funcional**.
+
+Una **interfaz funcional** es cualquier interfaz que declare **exactamente un único método abstracto** pendiente de implementar.
+
+:::note[Cómo contabilizar el único método abstracto de una Interfaz Funcional]
+Para saber si una interfaz es funcional, cuenta únicamente sus métodos `abstract` propios. **NO cuentan** en el límite:
+1. Los métodos con implementación por defecto (**`default`**).
+2. Los métodos estáticos (**`static`**).
+3. Los métodos abstractos cuya firma coincida exactamente con algún método público de **`java.lang.Object`** (como `boolean equals(Object)` o `String toString()`), ya que cualquier clase que implemente la interfaz heredará automáticamente una implementación válida desde `Object`.
+:::
+
+Anotar la interfaz con **`@FunctionalInterface`** indica al compilador que verifique esta regla en tiempo de compilación:
+
+```java
+@FunctionalInterface
+public interface Calculador {
+    int operar(int a, int b); // Único método abstracto -> Descriptor: (int, int) -> int
+
+    // No rompen el carácter funcional:
+    default void mostrarInfo() { System.out.println("Calculador activo"); }
+    @Override String toString(); // Pertenece a java.lang.Object
+}
+```
+
+La firma del único método abstracto define su **descriptor de función** (qué tipos entran y qué tipo sale), y cualquier expresión lambda que asignemos a esa interfaz debe encajar con dicho descriptor.
+
+#### Sintaxis y Reglas de las Expresiones Lambda (`->`)
+
+Una **expresión lambda** es una función anónima concisa separada por el operador flecha **`->`**:
+
+```text
+(lista_de_parámetros) -> cuerpo_de_la_lambda
+```
+
+| Caso | Sintaxis permitida | Ejemplo válido |
+| :--- | :--- | :--- |
+| **Sin parámetros** | Paréntesis vacíos `()` **obligatorios** | `() -> System.out.println("Hola")` |
+| **1 solo parámetro (tipo inferido)** | Paréntesis **opcionales** | `s -> s.length()` o `(s) -> s.length()` |
+| **2 o más parámetros** | Paréntesis **obligatorios** | `(a, b) -> a + b` |
+| **Tipos explícitos en parámetros** | Si pones el tipo a uno, debes ponerlo a todos y usar `()` | `(int a, int b) -> a + b` |
+| **Cuerpo de 1 sola expresión** | Sin llaves `{}` y **prohibido escribir `return`** (el retorno es automático) | `x -> x * 2` |
+| **Cuerpo de bloque con varias sentencias** | Con llaves `{ ... }`, puntos y comas `;` y **`return` explícito** (si no es `void`) | `(int x) -> { int r = x * 2; return r; }` |
+
+:::warning[Dos detalles clave sobre las Lambdas]
+1. **Captura de variables locales (`final` o *efectivamente finales*):** Al igual que las clases locales y anónimas (vistas en la Unidad 5), una lambda solo puede leer variables locales del método envolvente si no cambian de valor tras inicializarse (es decir, si son `final` o *efectivamente finales*). No puedes hacer `contador++` dentro de una lambda sobre una variable local externa.
+2. **El significado de `this`:** Dentro de una clase anónima, `this` se refiere a la propia instancia anónima; en cambio, **dentro de una expresión lambda, `this` se refiere al objeto de la clase externa** donde está escrita la lambda.
+:::
+
+### 1.3. El Paquete `java.util.function`, Especializaciones Primitivas y Composición Funcional
 
 Para no tener que declarar una interfaz funcional nueva en cada operación, la API Stream se apoya en el catálogo estándar del paquete **`java.util.function`**:
 
@@ -89,7 +139,65 @@ System.out.println(f.andThen(g).apply(1)); // (1 + 1) * 2 = 4
 System.out.println(f.compose(g).apply(1)); // (1 * 2) + 1 = 3
 ```
 
-### 1.3. Nuestro Dominio de Ejemplo: El Menú de un Catering (`Plato`)
+### 1.4. Referencias a Métodos y Constructores (`::`)
+
+Cuando una expresión lambda no hace más que **llamar directamente a un método que ya existe**, Java permite escribirla de forma aún más limpia utilizando el operador de **referencia a método (`::`)**:
+
+`ClaseOObjeto::nombreMetodo` *(sin paréntesis al final, porque estamos referenciando el método sin invocarlo todavía)*.
+
+Existen **4 tipos de referencias a métodos y constructores**:
+
+| Tipo de Referencia | Expresión Lambda Equivalente | Sintaxis con `::` | Ejemplo real |
+| :--- | :--- | :--- | :--- |
+| **1. A un método estático** | `(args) -> Clase.metodoEstatico(args)` | `Clase::metodoEstatico` | `(String s) -> Integer.parseInt(s)` → **`Integer::parseInt`** |
+| **2. A un método de instancia de un tipo arbitrario** | `(obj, resto) -> obj.metodoInstancia(resto)` | `ClaseDelObj::metodoInstancia` | `(Pera p) -> p.peso()` → **`Pera::peso`**<br/>`(s1, s2) -> s1.compareToIgnoreCase(s2)` → **`String::compareToIgnoreCase`** |
+| **3. A un método de instancia de un objeto existente** | `(args) -> miObjeto.metodoInstancia(args)` | `miObjeto::metodoInstancia` | `(String s) -> System.out.println(s)` → **`System.out::println`** |
+| **4. A un constructor** | `(args) -> new Clase(args)` | `Clase::new` | `() -> new ArrayList<>()` → **`ArrayList::new`** (`Supplier`)<br/>`s -> new StringBuilder(s)` → **`StringBuilder::new`** (`Function`) |
+
+#### La Evolución en 4 Etapas: de Clase Dedicada a Referencia a Método (`::`)
+Observa cómo se simplifica paso a paso el procesamiento de una colección de objetos `Pera` utilizando `Function<Pera, String>` y `Consumer<String>`:
+
+```java
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+public class EvolucionFuncional {
+    public record Pera(String color, int peso) {}
+
+    // Etapa 1: Clase externa dedicada que implementa Function
+    static class ExtractorColor implements Function<Pera, String> {
+        @Override
+        public String apply(Pera p) { return p.color(); }
+    }
+
+    public static void mostrarTransformadas(Pera[] lote, Function<Pera, String> extractor, Consumer<String> salida) {
+        for (Pera p : lote) {
+            salida.accept(extractor.apply(p));
+        }
+    }
+
+    public static void main(String[] args) {
+        Pera[] inventario = { new Pera("Verde", 180), new Pera("Amarilla", 120), new Pera("Roja", 150) };
+
+        // 1. Con instancia de clase dedicada:
+        mostrarTransformadas(inventario, new ExtractorColor(), System.out::println);
+
+        // 2. Con Clase Anónima:
+        mostrarTransformadas(inventario, new Function<Pera, String>() {
+            @Override
+            public String apply(Pera p) { return p.color(); }
+        }, System.out::println);
+
+        // 3. Con Expresión Lambda explícita:
+        mostrarTransformadas(inventario, p -> p.color(), s -> System.out.println(s));
+
+        // 4. Nivel Experto: Con Referencias a Métodos (máxima legibilidad):
+        mostrarTransformadas(inventario, Pera::color, System.out::println);
+    }
+}
+```
+
+### 1.5. Nuestro Dominio de Ejemplo: El Menú de un Catering (`Plato`)
 
 Para comprobar de un vistazo la elegancia de la API Stream, definamos la clase inmutable `Plato` que nos acompañará a lo largo de la unidad:
 
@@ -166,7 +274,7 @@ List<String> nombresStream = Plato.MENU.stream() // O .parallelStream() para mul
 // Resultado: [fruta de temporada, trucha, arroz]
 ```
 
-### 1.4. ¿Qué es Exactamente un `Stream<T>` y En Qué se Diferencia de una Colección?
+### 1.6. ¿Qué es Exactamente un `Stream<T>` y En Qué se Diferencia de una Colección?
 
 Un **Stream (`Stream<T>`)** es una **secuencia de elementos provenientes de un origen que soporta operaciones agregadas de procesamiento de datos**.
 
@@ -190,7 +298,7 @@ flujo.forEach(System.out::println); // ❌ Lanza IllegalStateException en ejecuc
 Si necesitas hacer dos consultas distintas, llama de nuevo a `Plato.MENU.stream()`, que es una operación ligerísima.
 :::
 
-### 1.5. Anatomía de un Pipeline: Origen, Operaciones Intermedias y Operación Terminal
+### 1.7. Anatomía de un Pipeline: Origen, Operaciones Intermedias y Operación Terminal
 
 Todo procesamiento con Streams sigue una arquitectura en **tres etapas** conectadas en cadena (*pipeline*):
 
@@ -360,15 +468,11 @@ public class OrdenadorOptionalDemo {
 
 ## 3. Cómo Generar Streams desde Cualquier Origen
 
-Además de invocar `.stream()` sobre cualquier `List` o `Set` (o `.entrySet().stream()` sobre un `Map`), la API de Java permite construir flujos desde valores sueltos, arrays, ficheros de texto y funciones matemáticas infinitas:
+Además de invocar `.stream()` sobre cualquier `List` o `Set` (o `.entrySet().stream()` sobre un `Map`), la API de Java permite construir flujos desde valores sueltos, arrays, cadenas de texto multilínea y funciones matemáticas infinitas:
 
-### 3.1. Streams desde Valores, Arrays y Ficheros (`Files.lines`)
+### 3.1. Streams desde Valores, Arrays y Cadenas (`String.lines`)
 
 ```java
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
@@ -388,24 +492,25 @@ public class GeneracionStreamsDemo {
         int suma = Arrays.stream(numeros).sum();
         System.out.println("Suma del array: " + suma); // 150
 
-        // 3. Desde un Fichero de texto con Files.lines (Java NIO.2)
-        // ¡Importante!: usamos try-with-resources para que el fichero se cierre al terminar el stream
-        Path ruta = Path.of("datos.txt");
-        if (Files.exists(ruta)) {
-            try (Stream<String> lineas = Files.lines(ruta, StandardCharsets.UTF_8)) {
-                long palabrasDistintas = lineas
-                        .flatMap(linea -> Arrays.stream(linea.trim().split("\\s+")))
-                        .filter(p -> !p.isEmpty())
-                        .distinct()
-                        .count();
-                System.out.println("Palabras únicas en el fichero: " + palabrasDistintas);
-            } catch (IOException e) {
-                System.err.println("Error leyendo el fichero: " + e.getMessage());
-            }
-        }
+        // 3. Desde un texto multilínea con String.lines() (Java 11+)
+        String texto = """
+                Java es funcional
+                Java usa Streams
+                Streams procesan datos
+                """;
+        long palabrasDistintas = texto.lines()
+                .flatMap(linea -> Arrays.stream(linea.trim().split("\\s+")))
+                .filter(p -> !p.isEmpty())
+                .distinct()
+                .count();
+        System.out.println("Palabras únicas en el texto: " + palabrasDistintas);
     }
 }
 ```
+
+:::note[Pincelada de la Unidad 8: Streams desde Ficheros (`Files.lines`)]
+En la **Unidad 8 (Ficheros y streams)** veremos cómo leer archivos de texto reales línea a línea de forma perezosa usando **`Files.lines(Path.of("datos.txt"), StandardCharsets.UTF_8)`** dentro de un bloque `try-with-resources` para garantizar el cierre automático del fichero al terminar la operación terminal del stream.
+:::
 
 ### 3.2. Streams Infinitos desde Funciones: `Stream.iterate()` y `Stream.generate()`
 
@@ -1521,4 +1626,4 @@ Domina la programación funcional y la API Stream con los 5 boletines prácticos
 * ✅ [**Boletín 07 — Nivel Inicial (Resuelto)**](/ProgramacionDAM/ud07/boletin-07-inicial-resuelto/): Soluciones completas paso a paso en Java 25 LTS.
 * 🟡 [**Boletín 07 — Nivel Intermedio (Propuestos)**](/ProgramacionDAM/ud07/boletin-07-intermedio/): 12 problemas de nivel intermedio: bloques avanzados del dataset de **`Escritor`** (`flatMap`, `takeWhile`, `dropWhile`, `groupingBy`, `partitioningBy`), análisis financiero de **`Comercial` y `Transaccion`**, tripletas pitagóricas, estadísticas con `IntSummaryStatistics` y gestión aeroportuaria con **`Vuelo` y `Aeropuerto`** (cálculo de varianza, `toMap` con colisiones e inversión funcional de mapas).
 * ✅ [**Boletín 07 — Nivel Intermedio (Resuelto)**](/ProgramacionDAM/ud07/boletin-07-intermedio-resuelto/): Soluciones completas y comentadas del nivel intermedio.
-* 🔴 [**Boletín 07 — Retos Extras y Proyectos Avanzados**](/ProgramacionDAM/ud07/boletin-07-extras/): 6 grandes proyectos integradores (Sistema Geométrico Completo **`Punto` y `NubePuntos`** con sus 18 consultas analíticas, Colector Personalizado **`ColectorPrimos`** con benchmark de rendimiento, Simulación Multihilo de **Cajeras de Supermercado y `ExecutorService`**, Pipeline Asíncrono de **Rastreador Web con `CompletableFuture`** y Analizador de Logs con `Files.lines`) + retos de **Acepta el Reto** y **CodeWars**.
+* 🔴 [**Boletín 07 — Retos Extras y Proyectos Avanzados**](/ProgramacionDAM/ud07/boletin-07-extras/): 6 grandes proyectos integradores (Sistema Geométrico Completo **`Punto` y `NubePuntos`** con sus 18 consultas analíticas, Colector Personalizado **`ColectorPrimos`** con benchmark de rendimiento, Simulación Multihilo de **Cajeras de Supermercado y `ExecutorService`**, Pipeline Asíncrono de **Agregador de Precios con `CompletableFuture`**, Benchmark **`stream()` vs `parallelStream()`** y Analizador Funcional de Logs en memoria con **`String.lines()`**) + retos de **Acepta el Reto** y **CodeWars**.

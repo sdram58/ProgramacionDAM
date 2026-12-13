@@ -13,6 +13,8 @@ A continuación encontrarás las soluciones íntegras en **Java 25 LTS** para lo
 
 ## Ejercicio 1: Producto cartesiano y parejas divisibles por 3 con `flatMap`
 
+**Idea clave:** `flatMap` permite combinar dos flujos anidados (producto cartesiano `1 → N`) aplanando cada `Stream<int[]>` interno en una única secuencia continua, y `Arrays::stream` aplana los arrays de caracteres generados por `split("")`.
+
 ```java
 package ud07.intermedio;
 
@@ -63,9 +65,18 @@ public class Ejercicio01ProductoCartesianoFlatMap {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Todas las parejas: [(1, 3), (1, 4), (2, 3), (2, 4), (3, 3), (3, 4)]
+2. Parejas con suma divisible por 3: [(2, 4), (3, 3)]
+3. Letras únicas sin repetir: [H, o, l, a, M, u, n, d]
+```
+
 ---
 
 ## Ejercicio 2: Dataset literario `Escritor` — Aplanamiento de obras (`flatMap`) y Recorte Condicional (`takeWhile` / `dropWhile`)
+
+**Idea clave:** Aplanamos las listas de títulos de todos los escritores con `flatMap(e -> e.titulos().stream())`, y demostramos que `takeWhile` y `dropWhile` exigen una secuencia **previamente ordenada** para cortar en cortocircuito en cuanto cambia la condición.
 
 ```java
 package ud07.intermedio;
@@ -111,9 +122,23 @@ public class Ejercicio02EscritoresFlatMapYTakeWhile {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Catálogo global de obras (25):
+   - Cien años de soledad
+   - El Buscón
+   - El Hobbit
+   ...
+
+2a. takeWhile (nacidos < 1900): [Miguel de Cervantes (1547), Luis de Góngora (1561), William Shakespeare (1564), Francisco de Quevedo (1580), J.R.R. Tolkien (1892)]
+2b. dropWhile (nacidos >= 1900): [Isaac Asimov (1920), Gabriel García Márquez (1927), Isabel Allende (1942), Arturo Pérez-Reverte (1951)]
+```
+
 ---
 
 ## Ejercicio 3: Dataset literario `Escritor` — Máximos, Reducción de Cadenas, Agrupación y Partición
+
+**Idea clave:** Comparamos `reduce` frente a `Collectors.joining(", ")` (este último más eficiente internamente con `StringBuilder`), y combinamos `groupingBy` y `partitioningBy` con `Collectors.mapping` para proyectar directamente los nombres dentro de cada grupo.
 
 ```java
 package ud07.intermedio;
@@ -171,9 +196,28 @@ public class Ejercicio03EscritoresAgrupacionYParticion {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Escritor con más obras: William Shakespeare (4 obras)
+
+2a. Nombres concatenados (reduce): Miguel de Cervantes, Francisco de Quevedo, ...
+2b. Nombres concatenados (joining): Miguel de Cervantes, Francisco de Quevedo, ...
+
+3. Escritores agrupados por movimiento literario:
+   Barroco: [Francisco de Quevedo, Luis de Góngora]
+   Realismo Mágico: [Gabriel García Márquez, Isabel Allende]
+   ...
+
+4. Partición de escritores:
+   Fallecidos (true): [Miguel de Cervantes, Francisco de Quevedo, Luis de Góngora, William Shakespeare, Isaac Asimov, J.R.R. Tolkien, Gabriel García Márquez]
+   En activo / vivos (false): [Isabel Allende, Arturo Pérez-Reverte]
+```
+
 ---
 
 ## Ejercicio 4: Auditoría Financiera de `Comercial` y `Transaccion` — Parte 1 (Las 8 Consultas Clásicas)
+
+**Idea clave:** Resolvemos el clásico banco de pruebas de *Java 8 in Action* navegando por objetos compuestos (`Transaccion → Comercial → ciudad`) y usando `distinct()`, `sorted()`, `anyMatch()`, `mapToInt().max()` y `min(...)`.
 
 ```java
 package ud07.intermedio;
@@ -266,9 +310,23 @@ public class Ejercicio04AuditoriaTransaccionesParte1 {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Transacciones de 2011 ordenadas por valor: [Transaccion[comercial=Comercial[nombre=Brian, ciudad=Cambridge], anio=2011, valor=300], Transaccion[comercial=Comercial[nombre=Raúl, ciudad=Cambridge], anio=2011, valor=400]]
+2. Ciudades únicas: [Cambridge, Milán]
+3. Comerciales de Cambridge ordenados: [Comercial[nombre=Alicia, ciudad=Cambridge], Comercial[nombre=Brian, ciudad=Cambridge], Comercial[nombre=Raúl, ciudad=Cambridge]]
+4. Todos los comerciales: Alicia, Brian, Mario, Raúl
+5. ¿Algún comercial en Milán?: true
+6. Valores de transacciones en Cambridge: [300, 1000, 400, 950]
+7. Valor máximo de transacción: 1000
+8. Transacción de menor valor: Transaccion[comercial=Comercial[nombre=Brian, ciudad=Cambridge], anio=2011, valor=300]
+```
+
 ---
 
 ## Ejercicio 5: Auditoría Financiera de `Comercial` y `Transaccion` — Parte 2 (Agrupaciones Multinivel)
+
+**Idea clave:** Componemos `groupingBy` con recolectores *downstream* (`partitioningBy` y `summingInt`) para obtener informes agregados multinivel en una sola pasada sobre el flujo.
 
 ```java
 package ud07.intermedio;
@@ -319,9 +377,28 @@ public class Ejercicio05AuditoriaTransaccionesParte2 {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Transacciones agrupadas por ciudad:
+   Milán -> 2 operaciones
+   Cambridge -> 4 operaciones
+
+2. Partición por rentabilidad (>= 700):
+   Alto valor (true): 4
+   Estándar (false): 2
+
+3. Agrupación multinivel (Ciudad -> Rentabilidad >= 700):
+   Milán -> Rentables: [Transaccion[..., valor=710], Transaccion[..., valor=700]] | No rentables: []
+   Cambridge -> Rentables: [Transaccion[..., valor=1000], Transaccion[..., valor=950]] | No rentables: [Transaccion[..., valor=300], Transaccion[..., valor=400]]
+
+4. Volumen total facturado por comercial: {Raúl=1400, Brian=300, Alicia=950, Mario=1410}
+```
+
 ---
 
 ## Ejercicio 6: Agrupaciones Multinivel y *Downstream Collectors* sobre `Plato.MENU`
+
+**Idea clave:** Combinamos `groupingBy` anidado, `collectingAndThen(maxBy(...), Optional::orElseThrow)` para eliminar el envoltorio `Optional` del mapa resultante, `mapping(..., toCollection(HashSet::new))` y `summarizingInt` para obtener estadísticas en una sola pasada.
 
 ```java
 package ud07.intermedio;
@@ -394,9 +471,28 @@ public class Ejercicio06DownstreamCollectorsPlatos {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Agrupación multinivel (Tipo -> NivelCalorico):
+   CARNE -> {CALORICO=[Plato[nombre=Cerdo asado, ...]], NORMAL=[Plato[nombre=Ternera a la plancha, ...]], DIETETICO=[Plato[nombre=Pollo al limón, ...]]}
+   PESCADO -> {NORMAL=[Plato[nombre=Salmón al horno, ...]], DIETETICO=[Plato[nombre=Langostinos al ajillo, ...]]}
+   OTROS -> {NORMAL=[Plato[nombre=Patatas fritas, ...], Plato[nombre=Pizza margarita, ...]], DIETETICO=[Plato[nombre=Arroz blanco, ...], Plato[nombre=Fruta de temporada, ...]]}
+
+2. Plato más calórico por tipo: {CARNE=Plato[nombre=Cerdo asado, ...], PESCADO=Plato[nombre=Salmón al horno, ...], OTROS=Plato[nombre=Pizza margarita, ...]}
+
+3. Niveles calóricos por tipo: {CARNE=[CALORICO, NORMAL, DIETETICO], PESCADO=[NORMAL, DIETETICO], OTROS=[NORMAL, DIETETICO]}
+
+4. Estadísticas por tipo de plato:
+   CARNE -> IntSummaryStatistics{count=3, sum=1900, min=400, average=633,333333, max=800}
+   PESCADO -> IntSummaryStatistics{count=2, sum=750, min=300, average=375,000000, max=450}
+   OTROS -> IntSummaryStatistics{count=4, sum=1550, min=120, average=387,500000, max=550}
+```
+
 ---
 
 ## Ejercicio 7: Inversión de relación muchos-a-muchos en `Empleado` con `flatMap` y `groupingBy`
+
+**Idea clave:** Para invertir una relación `1 → N` (`Empleado → List<String> puestos`) sin perder la referencia al empleado, proyectamos cada par en un `record Asignacion(puesto, nombreEmpleado)` dentro de `flatMap` y luego agrupamos por `puesto`.
 
 ```java
 package ud07.intermedio;
@@ -437,9 +533,22 @@ public class Ejercicio07EmpleadosPorPuesto {
 }
 ```
 
+**Salida esperada:**
+```text
+Mapa invertido (Puesto -> Empleados):
+   Arquitecta: [Ana]
+   UX: [Carlos]
+   DevOps: [Ana, Marta]
+   Seguridad: [Marta]
+   Backend: [Ana, Luis]
+   Frontend: [Luis, Carlos]
+```
+
 ---
 
 ## Ejercicio 8: Generador de Tripletas Pitagóricas con `IntStream`
+
+**Idea clave:** Generamos pares `(a, b)` con `b >= a` usando `IntStream.rangeClosed`, `boxed()` y `flatMap`, calculando la hipotenusa con `mapToObj` y comprobando que sea entera (`t[2] % 1 == 0`) antes de filtrar por perímetro.
 
 ```java
 package ud07.intermedio;
@@ -487,9 +596,33 @@ public class Ejercicio08TripletasPitagoricas {
 }
 ```
 
+**Salida esperada:**
+```text
+--- 10 primeras tripletas pitagóricas en [1..100] ---
+   (3, 4, 5) -> Perímetro = 12
+   (5, 12, 13) -> Perímetro = 30
+   (6, 8, 10) -> Perímetro = 24
+   (7, 24, 25) -> Perímetro = 56
+   (8, 15, 17) -> Perímetro = 40
+   (9, 12, 15) -> Perímetro = 36
+   (9, 40, 41) -> Perímetro = 90
+   (10, 24, 26) -> Perímetro = 60
+   (11, 60, 61) -> Perímetro = 132
+   (12, 16, 20) -> Perímetro = 48
+
+--- Tripletas con perímetro 60 o 120 ---
+   (10, 24, 26) -> Perímetro = 60
+   (15, 20, 25) -> Perímetro = 60
+   (20, 48, 52) -> Perímetro = 120
+   (24, 45, 51) -> Perímetro = 120
+   (30, 40, 50) -> Perímetro = 120
+```
+
 ---
 
 ## Ejercicio 9: Gestión Aeroportuaria (`Vuelo`, `Duracion` y `Aeropuerto` — Parte 1)
+
+**Idea clave:** Aplicamos Streams sobre un dominio real encapsulado (`Aeropuerto`) combinando `allMatch`, `min`, `mapToDouble` (`max`, `sum`, `average`) y una reducción inmutable sobre un objeto propio (`Duracion::suma` con neutro `new Duracion(0, 0)`).
 
 ```java
 package ud07.intermedio;
@@ -639,9 +772,22 @@ public class Ejercicio09AeropuertoParte1 {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Vuelos el 2025-05-10: 4
+2. Vuelos completos: 3
+3. ¿Todos completos a París?: true
+4. Más barato a Londres: Vuelo[codigo=RY202, destino=Londres, fecha=2025-05-11, precio=65.0, plazasTotales=180, numPasajeros=175, duracion=2h 35m]
+5. Mayor ocupación: 100,00 %
+6. Recaudación total: 112925,00 EUR | Media Londres: 16858,33 EUR
+7. Duración total acumulada: 14h 55m
+```
+
 ---
 
 ## Ejercicio 10: Gestión Aeroportuaria (`Vuelo` y `Aeropuerto` — Parte 2: Estadísticas y Mapas)
+
+**Idea clave:** Diferenciamos entre `toMap` con claves únicas y `toMap` con `mergeFunction` para resolver colisiones de destinos repetidos, y combinamos `summarizingDouble`, `summingInt` y `groupingBy` + `reducing(BinaryOperator.minBy(...))`.
 
 ```java
 package ud07.intermedio;
@@ -709,9 +855,23 @@ public class Ejercicio10AeropuertoParte2 {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Precio medio: 115,00 EUR | Varianza: 933,33
+2. Mapa Código -> Destino: {VY303=París, IB606=Londres, AF404=París, IB101=Londres, RY202=Londres, LH505=Berlín}
+3. Mapa Destino -> Códigos concatenados: {Berlín=LH505, París=VY303, AF404, Londres=IB101, RY202, IB606}
+4. Pasajeros por fecha: {2025-05-11=325, 2025-05-10=630}
+5. Vuelo más barato por destino:
+   Berlín -> LH505
+   París -> VY303
+   Londres -> RY202
+```
+
 ---
 
 ## Ejercicio 11: Inversión Funcional de Mapas y Destinos Estrella
+
+**Idea clave:** Invertimos un `Map<K, V>` abriendo un stream sobre `mapa.entrySet().stream()` y agrupando por `Map.Entry::getValue`, y calculamos los destinos con más vuelos en dos pasos: conteo con `groupingBy(..., counting())` y filtrado por el máximo.
 
 ```java
 package ud07.intermedio;
@@ -781,9 +941,18 @@ public class Ejercicio11InversionMapasYDestinosEstrella {
 }
 ```
 
+**Salida esperada:**
+```text
+1a. Inversión a List (Destino -> Lista de Códigos): {Berlín=[LH505], París=[VY303, AF404], Londres=[IB101, RY202, IB606]}
+1b. Inversión a Set (Destino -> Set de Códigos): {Berlín=[LH505], París=[VY303, AF404], Londres=[IB101, RY202, IB606]}
+2. Destino(s) con mayor número de vuelos: [Londres]
+```
+
 ---
 
 ## Ejercicio 12: Particionamiento Funcional de Números Primos y Compuestos
+
+**Idea clave:** `Collectors.partitioningBy` garantiza un `Map<Boolean, List<Integer>>` con las dos claves (`true` y `false`), y el predicado `esPrimo` optimiza la búsqueda comprobando divisores en cortocircuito (`noneMatch`) solo hasta `√candidato`.
 
 ```java
 package ud07.intermedio;
@@ -822,4 +991,11 @@ public class Ejercicio12ParticionPrimos {
         System.out.println("Suma total de los primos <= 100: " + sumaPrimos);
     }
 }
+```
+
+**Salida esperada:**
+```text
+Primos hasta 100 (25): [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
+Cantidad de compuestos hasta 100: 74
+Suma total de los primos <= 100: 1060
 ```

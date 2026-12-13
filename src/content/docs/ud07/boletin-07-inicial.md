@@ -95,7 +95,7 @@ Partiendo de la clase `Plato` vista en la unidad (con atributos `nombre`, `veget
 Dada la siguiente estructura para representar la flota de un concesionario:
 
 ```java
-public enum Marca { BMW, MERCEDES, AVENSIS, CITROEN, FORD, AUDI }
+public enum Marca { BMW, MERCEDES, AVENSIS, CITROEN, FORD, AUDI, OPEL }
 
 public record Vehiculo(String matricula, Marca marca, int kilometros) {}
 ```

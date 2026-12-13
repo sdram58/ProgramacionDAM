@@ -13,6 +13,8 @@ A continuación se presentan las soluciones completas en **Java 25 LTS** para lo
 
 ## Ejercicio 1: Navegación segura sin `null` con `Optional<T>`
 
+**Idea clave:** Encadenamos `flatMap` para navegar entre contenedores `Optional` anidados sin generar `Optional<Optional<...>>`, `map` para proyectar el `String` de la versión y `orElse` como valor de respaldo seguro sin usar `if (x != null)`.
+
 ```java
 package ud07.inicial;
 
@@ -79,9 +81,18 @@ public class Ejercicio01OptionalUSB {
 Tanto `Ordenador::tarjetaSonido` como `TarjetaSonido::usb` devuelven ya un objeto `Optional<...>`. Si usáramos `.map(...)`, obtendríamos un contenedor doblemente envuelto `Optional<Optional<TarjetaSonido>>`. La operación `flatMap` desenvuelve y aplana automáticamente el resultado para mantener un único nivel `Optional<T>`.
 :::
 
+**Salida esperada:**
+```text
+PC Gaming -> Versión USB: 3.2 | ¿Es 3.2?: true
+PC Oficina -> Versión USB: DESCONOCIDA | ¿Es 3.2?: false
+PC Inexistente -> Versión USB: DESCONOCIDA | ¿Es 3.2?: false
+```
+
 ---
 
 ## Ejercicio 2: Primeros pasos con `Stream<String>`
+
+**Idea clave:** Practicamos la estructura básica de un *pipeline* secuencial (`stream()` + operaciones intermedias como `filter`, `map`, `sorted`, `distinct` + operación terminal `forEach` o `toList()`) comprobando que la lista original no se modifica.
 
 ```java
 package ud07.inicial;
@@ -128,9 +139,41 @@ public class Ejercicio02PrimerosStreams {
 }
 ```
 
+**Salida esperada:**
+```text
+--- 1. Todos los elementos ---
+uno
+dos
+tres
+cuatro
+dos
+
+--- 2. Ordenados alfabéticamente ---
+cuatro
+dos
+dos
+tres
+uno
+
+--- 3. En mayúsculas y ordenados ---
+CUATRO
+DOS
+DOS
+TRES
+UNO
+
+--- 4. Empiezan por 't' en mayúsculas ---
+TRES
+
+--- 5. Lista sin duplicados ---
+[uno, dos, tres, cuatro]
+```
+
 ---
 
 ## Ejercicio 3: Operaciones funcionales sobre listas de números y cadenas
+
+**Idea clave:** Combinamos predicados (`filter`), proyecciones (`map`), recolección en conjuntos (`Collectors.toSet()`) para eliminar duplicados automáticamente tras elevar al cuadrado, y una reducción inmutable (`reduce(1, ...)`) con elemento neutro multiplicativo `1`.
 
 ```java
 package ud07.inicial;
@@ -181,9 +224,20 @@ public class Ejercicio03MicroRetosFuncionales {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Números pares: [2, 4, 6, 8, 10]
+2. Incrementados (+1): [11, 21, 31, 41]
+3. Conjunto de cuadrados: [1, 16, 4, 9]
+4. Empiezan por 'A' en minúsculas: [algoritmo, array, api]
+5. Producto de mayores que 5 (6 x 8 x 10): 480
+```
+
 ---
 
 ## Ejercicio 4: Sucesión de Fibonacci y flujos infinitos (`iterate` y `generate`)
+
+**Idea clave:** `Stream.iterate` genera sucesiones infinitas donde cada estado depende del anterior (usamos tuplas `long[]{a, b}` para mantener ambos términos previos), mientras que `Stream.generate` invoca un `Supplier` sin estado; ambos deben acotarse siempre con `limit(...)` o un predicado de parada.
 
 ```java
 package ud07.inicial;
@@ -238,9 +292,25 @@ public class Ejercicio04FibonacciYGeneradores {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Primeras 20 tuplas:
+(0, 1), (1, 1), (1, 2), (2, 3), (3, 5), (5, 8), (8, 13), (13, 21), (21, 34), (34, 55), (55, 89), (89, 144), (144, 233), (233, 377), (377, 610), (610, 987), (987, 1597), (1597, 2584), (2584, 4181), (4181, 6765)
+
+2. Primeros 20 números de Fibonacci:
+[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181]
+
+3. Fibonacci menores que 1.000:
+[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987]
+
+4. Cinco aleatorios [1..100] ordenados: [12, 27, 45, 78, 93]  (valores aleatorios en cada ejecución)
+```
+
 ---
 
 ## Ejercicio 5: Consultas sobre el menú de un restaurante (`Plato`)
+
+**Idea clave:** Comparamos el uso eficiente de `mapToInt().sum()` (sin *autoboxing*) frente a `map().reduce(0, Integer::sum)` y aplicamos el patrón clásico **Map-Reduce** (`map(p -> 1).reduce(0, Integer::sum)`) para contar elementos.
 
 ```java
 package ud07.inicial;
@@ -304,9 +374,19 @@ public class Ejercicio05MenuRestaurante {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Dos primeros platos de carne: [Plato[nombre=Cerdo asado, vegetariano=false, calorias=800, tipo=CARNE], Plato[nombre=Ternera a la plancha, vegetariano=false, calorias=700, tipo=CARNE]]
+2. Vegetarianos ordenados por calorías: [Fruta de temporada, Arroz blanco, Patatas fritas, Pizza margarita]
+3. Calorías totales (IntStream): 4200 | (reduce): 4200
+4. Número total de platos (Map-Reduce): 9
+```
+
 ---
 
 ## Ejercicio 6: Filtrado de `Persona` por edad y cálculo de descuentos en `Producto`
+
+**Idea clave:** Combinamos filtrado por rango numérico y ordenación con `Comparator.comparingInt`, y empleamos `mapToDouble` + `sum()` para operar directamente con `double` primitivo sin crear objetos `Double` intermedios.
 
 ```java
 package ud07.inicial;
@@ -356,9 +436,17 @@ public class Ejercicio06PersonasYProductos {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Personas entre 20 y 30 años: [Elena, Lucía, Pablo, Marta]
+2. Total productos en oferta (-15 %): 272,00 EUR
+```
+
 ---
 
 ## Ejercicio 7: Análisis de una flota de vehículos (`Vehiculo`)
+
+**Idea clave:** Practicamos las operaciones más habituales sobre un listado de `record`: proyección de atributos (`map`), filtrado por `enum`, ordenación por campo entero, eliminación de duplicados con `distinct()` y comprobaciones booleanas en cortocircuito (`anyMatch`, `allMatch`).
 
 ```java
 package ud07.inicial;
@@ -424,9 +512,24 @@ public class Ejercicio07FlotaVehiculos {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Matrículas: [1111AAA, 2222BBB, 3333CCC, 4444DDD, 5555EEE, 6666FFF, 7777GGG]
+2. Kilómetros x2: [200000, 400000, 600000, 200000, 400000, 600000, 0]
+3. Vehículos AUDI: [Vehiculo[matricula=2222BBB, marca=AUDI, kilometros=200000], Vehiculo[matricula=5555EEE, marca=AUDI, kilometros=200000]]
+4. Ordenados por kilometraje:
+   Vehiculo[matricula=7777GGG, marca=CITROEN, kilometros=0]
+   Vehiculo[matricula=1111AAA, marca=BMW, kilometros=100000]
+   ...
+5. Marcas distintas: [BMW, AUDI, OPEL, CITROEN]
+6. ¿Algún vehículo con 0 km?: true | ¿Todos < 500.000 km?: true
+```
+
 ---
 
 ## Ejercicio 8: Plataforma de formación online (`Curso` — Parte 1)
+
+**Idea clave:** Usamos `count()` como operación terminal de conteo directo y `Comparator.comparingDouble(Curso::duracion).reversed()` junto a `limit(3)` para obtener un ranking *Top 3* descendente.
 
 ```java
 package ud07.inicial;
@@ -481,9 +584,19 @@ public class Ejercicio08CursosParte1 {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Cursos de más de 5 horas: 3
+2. Cursos de menos de 2 horas: 1
+3. Cursos con > 50 vídeos: [Cursos profesional de Python, Cursos profesional de DB]
+4. Top 3 cursos con mayor duración: [Cursos profesional de Python, Cursos profesional de Android, Cursos profesional de Java]
+```
+
 ---
 
 ## Ejercicio 9: Plataforma de formación online (`Curso` — Parte 2)
+
+**Idea clave:** Reutilizamos `DoubleStream` (`mapToDouble`) para calcular tanto la suma como la media (`average().orElse(0.0)`), y `max(...)` junto a `ifPresent(...)` para mostrar el curso de mayor duración sin riesgo de `NullPointerException`.
 
 ```java
 package ud07.inicial;
@@ -534,9 +647,26 @@ public class Ejercicio09CursosParte2 {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Duración total del catálogo: 28.5 horas
+2. Duración media: 5,70 h. Cursos que la superan:
+   - Cursos profesional de Java (6.5 h)
+   - Cursos profesional de Python (8.5 h)
+   - Cursos profesional de Android (7.5 h)
+3. Duraciones de cursos con < 500 alumnos:
+   - 6.5 h
+   - 7.5 h
+   - 1.5 h
+4. Curso más largo: Curso[titulo=Cursos profesional de Python, duracion=8.5, videos=60, alumnos=800]
+5. Lista de todos los títulos: [Cursos profesional de Java, Cursos profesional de Python, Cursos profesional de DB, Cursos profesional de Android, Cursos profesional de Escritura]
+```
+
 ---
 
 ## Ejercicio 10: Sorteo de premios por SMS en un Concurso de TV (`Espectador`)
+
+**Idea clave:** Validamos el formato de los teléfonos con `matches("\\d{9}")`, eliminamos participaciones duplicadas con `distinct()`, recolectamos en un `ArrayList` mutable mediante `Collectors.toCollection(ArrayList::new)` para poder barajar con `Collections.shuffle(...)` y extraemos 3 ganadores con `limit(3)`.
 
 ```java
 package ud07.inicial;
@@ -583,9 +713,17 @@ public class Ejercicio10SorteoConcursoTV {
 }
 ```
 
+**Salida esperada:**
+```text
+Teléfonos válidos únicos en el bombo: [600111222, 600333444, 600555666, 600777888, 600999000]
+Los 3 teléfonos ganadores del sorteo son: [600555666, 600111222, 600999000]  (orden aleatorio en cada ejecución)
+```
+
 ---
 
 ## Ejercicio 11: Dataset literario `Escritor` — Bloque Básico
+
+**Idea clave:** Encadenamos filtros de texto (`equalsIgnoreCase`), proyecciones (`map`), `distinct()` + `count()` y búsqueda del mínimo (`min(Comparator.comparingInt(Escritor::nace))`) manejando el `Optional<Escritor>` devuelto con `ifPresent`.
 
 ```java
 package ud07.inicial;
@@ -677,9 +815,20 @@ public class Ejercicio11EscritoresBasico {
 }
 ```
 
+**Salida esperada:**
+```text
+1. Escritores españoles: [Miguel de Cervantes, Francisco de Quevedo, Luis de Góngora, Arturo Pérez-Reverte]
+2. En mayúsculas y ordenados: [ARTURO PÉREZ-REVERTE, FRANCISCO DE QUEVEDO, GABRIEL GARCÍA MÁRQUEZ, ISABEL ALLENDE, ISAAC ASIMOV, J.R.R. TOLKIEN, LUIS DE GÓNGORA, MIGUEL DE CERVANTES, WILLIAM SHAKESPEARE]
+3. Nacionalidades únicas (6): [Española, Inglesa, Estadounidense, Británica, Colombiana, Chilena]
+4a. Nacidos antes de 1900: [Miguel de Cervantes (1547), Francisco de Quevedo (1580), Luis de Góngora (1561), William Shakespeare (1564), J.R.R. Tolkien (1892)]
+4b. Escritor más antiguo: Miguel de Cervantes (1547)
+```
+
 ---
 
 ## Ejercicio 12: Dataset literario `Escritor` — Edades y Paginación (`skip` y `limit`)
+
+**Idea clave:** Añadimos un método derivado `edadAprox()` en el propio `record` para usarlo como referencia a método (`Escritor::edadAprox`) con `mapToInt(...).sum()`, y combinamos `sorted()` con `skip(3).limit(4)` para implementar paginación en memoria.
 
 ```java
 package ud07.inicial;
@@ -719,4 +868,33 @@ public class Ejercicio12EscritoresEdadesYPaginacion {
                 .forEach(e -> System.out.println("   " + e.nace() + " - " + e.nombre()));
     }
 }
+```
+
+**Salida esperada:**
+```text
+--- 1. Edad aproximada de cada escritor ---
+   Miguel de Cervantes: 69 años
+   Francisco de Quevedo: 65 años
+   Luis de Góngora: 66 años
+   William Shakespeare: 52 años
+   Isaac Asimov: 72 años
+   J.R.R. Tolkien: 81 años
+   Gabriel García Márquez: 87 años
+   Isabel Allende: 84 años
+   Arturo Pérez-Reverte: 75 años
+
+2. Suma total de años vividos por todos los escritores: 651
+
+--- 3a. Primeros 5 escritores por año de nacimiento ---
+   1547 - Miguel de Cervantes
+   1561 - Luis de Góngora
+   1564 - William Shakespeare
+   1580 - Francisco de Quevedo
+   1892 - J.R.R. Tolkien
+
+--- 3b. Saltar 3 primeros y mostrar los 4 siguientes (skip(3).limit(4)) ---
+   1580 - Francisco de Quevedo
+   1892 - J.R.R. Tolkien
+   1920 - Isaac Asimov
+   1927 - Gabriel García Márquez
 ```

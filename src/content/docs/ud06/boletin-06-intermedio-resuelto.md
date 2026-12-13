@@ -12,6 +12,8 @@ A continuación se presentan las **soluciones completas en Java 25 LTS** para lo
 
 ## Solución Ejercicio 1: Validador de Expresiones Balanceadas `({[]})` (Actividad EA3)
 
+**Idea clave:** Cada delimitador de apertura se apila en `ArrayDeque<Character>` (`push`) y cada delimitador de cierre debe coincidir exactamente con el último abierto (`pop`). Si la pila está vacía al cerrar o no queda vacía al final, la expresión está desbalanceada. Complejidad: `O(n)`.
+
 ```java
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -60,9 +62,19 @@ public class ValidadorParentesisEA3 {
 }
 ```
 
+**Salida esperada:**
+```text
+Expresión: {[a * (b + c)] - 5}      -> ¿Balanceada?: true
+Expresión: [(a + b) * {c - d]}      -> ¿Balanceada?: false
+Expresión: ((a + b)                 -> ¿Balanceada?: false
+Expresión: (a + b))                 -> ¿Balanceada?: false
+```
+
 ---
 
 ## Solución Ejercicio 2: Inserción Ordenada en una Pila (`insertarOrdenado`)
+
+**Idea clave:** Como en una pila solo podemos acceder a la cima, apartamos temporalmente los elementos mayores que `valor` en una segunda pila `aux`, insertamos `valor` y devolvemos los elementos de `aux` a `pila` (que recuperan su orden original al invertirse dos veces). Complejidad: `O(n)`.
 
 ```java
 import java.util.Stack;
@@ -102,9 +114,18 @@ public class InsertarOrdenadoPila {
 }
 ```
 
+**Salida esperada:**
+```text
+Pila antes de insertar: [1, 3, 5, 10]
+Pila tras insertar 7:   [1, 3, 5, 7, 10]
+Pila tras insertar 0:   [0, 1, 3, 5, 7, 10]
+```
+
 ---
 
 ## Solución Ejercicio 3: Expulsión Selectiva en una Cola de Cine (`expulsarCliente`)
+
+**Idea clave:** Guardamos `totalInicial = cola.size()` antes del bucle y hacemos exactamente `totalInicial` rotaciones (`poll()` y `offer()` solo si no coincide exactamente con `nombreExpulsado`). Así preservamos el orden FIFO relativo de los demás clientes sin usar estructuras auxiliares. Complejidad: `O(n)`.
 
 ```java
 import java.util.LinkedList;
@@ -118,7 +139,7 @@ public class ExpulsarClienteCola {
         // Damos exactamente una vuelta completa a la cola original usando solo poll() y offer()
         for (int i = 0; i < totalInicial; i++) {
             String cliente = cola.poll();
-            if (!cliente.equalsIgnoreCase(nombreExpulsado)) {
+            if (!cliente.equals(nombreExpulsado)) {
                 cola.offer(cliente); // Solo vuelve a la cola si no es el expulsado
             }
         }
@@ -133,9 +154,17 @@ public class ExpulsarClienteCola {
 }
 ```
 
+**Salida esperada:**
+```text
+Cola inicial: [Juan, Pepe, María, Pepe, Ana, Pepe]
+Cola tras expulsar a 'Pepe': [Juan, María, Ana]
+```
+
 ---
 
 ## Solución Ejercicio 4: Historial de Navegador Web con `HashMap<String, String>`
+
+**Idea clave:** El `HashMap` permite consultar, insertar o borrar por nombre de sitio en `O(1)` (`getOrDefault` evita devolver `null`). Para filtrar por extensión de dominio recorremos `entrySet()` en `O(n)`.
 
 ```java
 import java.util.ArrayList;
@@ -184,9 +213,17 @@ public class NavegadorWeb {
 }
 ```
 
+**Salida esperada:**
+```text
+URL de Instituto: https://portal.edu.gva.es
+Sitios con dominio .es: [Buscador (https://www.google.es), Instituto (https://portal.edu.gva.es)] (el orden puede variar)
+```
+
 ---
 
 ## Solución Ejercicio 5: Agenda Multiteléfono de Clientes y Búsqueda Inversa
+
+**Idea clave:** Cada cliente encapsula su propia lista de teléfonos (y `getTelefonos()` devuelve una copia inmutable `List.copyOf(telefonos)` para proteger la encapsulación). `computeIfAbsent` crea el cliente automáticamente la primera vez que registramos un número para él. Complejidad: `O(1)` por nombre y `O(total_teléfonos)` en la búsqueda inversa.
 
 ```java
 import java.util.ArrayList;
@@ -203,7 +240,7 @@ class Cliente {
     }
 
     public String getNombre() { return nombre; }
-    public List<String> getTelefonos() { return telefonos; }
+    public List<String> getTelefonos() { return List.copyOf(telefonos); }
 
     public void addTelefono(String numero) {
         if (!telefonos.contains(numero)) {
@@ -251,9 +288,16 @@ public class GestorAgenda {
 }
 ```
 
+**Salida esperada:**
+```text
+Clientes con teléfono fijo de Valencia (96): [Alberto, Carmen] (el orden puede variar)
+```
+
 ---
 
 ## Solución Ejercicio 6: Estadísticas sobre Listas: `contar` y `contarSI` (Actividad EA11)
+
+**Idea clave:** `contarSI` recibe un `Predicate<String>` (interfaz funcional vista en §2.8) para reutilizar el mismo bucle con cualquier condición lambda. `tablaFrecuencias()` usa `merge(item, 1, Integer::sum)` en un `LinkedHashMap` para mantener el orden de primera aparición (`O(n)`).
 
 ```java
 import java.util.LinkedHashMap;
@@ -309,9 +353,18 @@ public class TablaEA11 {
 }
 ```
 
+**Salida esperada:**
+```text
+Apariciones de 'Aprobado': 3
+Palabras de más de 8 letras (contarSI): 2
+Tabla de frecuencias completa: {Aprobado=3, Sobresaliente=2, Notable=1, Suspenso=1}
+```
+
 ---
 
 ## Solución Ejercicio 7: Codificación Ordinal Automática de Variables Categóricas (Actividad EA13)
+
+**Idea clave:** `LinkedHashMap` preserva el orden en que aparece cada categoría por primera vez. Usando `putIfAbsent(nivel, diccionarioCodigos.size())`, solo asignamos un código nuevo (`0, 1, 2...`) la primera vez que vemos esa categoría (`O(n)`).
 
 ```java
 import java.util.ArrayList;
@@ -342,9 +395,18 @@ public class CodificadorOrdinalEA13 {
 }
 ```
 
+**Salida esperada:**
+```text
+Diccionario de codificación ordinal: {Bachillerato=0, FP Superior=1, ESO=2, Universidad=3, Primaria=4}
+Datos originales:  [Bachillerato, FP Superior, ESO, FP Superior, Universidad, Bachillerato, Primaria, FP Superior]
+Datos codificados: [0, 1, 2, 1, 3, 0, 4, 1]
+```
+
 ---
 
 ## Solución Ejercicio 8: Analizador de Frecuencias Literarias de Bécquer (Actividad EA14)
+
+**Idea clave:** `TreeMap<String, Integer>` mantiene automáticamente las palabras ordenadas alfabéticamente (`Informe A`, `O(n log k)`). Como un `TreeMap` solo ordena por clave y no por valor, para el `Informe B` volcamos `entrySet()` a un `ArrayList` y lo ordenamos con un `Comparator` por frecuencia descendente y, en empate, por clave alfabética.
 
 ```java
 import java.util.ArrayList;
@@ -387,13 +449,13 @@ public class AnalizadorBecquerEA14 {
 
         // 3. Informe B: Ordenado por frecuencia descendente y, en empate, alfabéticamente
         List<Map.Entry<String, Integer>> ranking = new ArrayList<>(frecuencias.entrySet());
-        ranking.sort(
-            Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder())
-                     .thenComparing(Map.Entry.comparingByKey())
-        );
+        ranking.sort((e1, e2) -> {
+            int cmp = Integer.compare(e2.getValue(), e1.getValue());
+            return (cmp != 0) ? cmp : e1.getKey().compareTo(e2.getKey());
+        });
 
-        System.out.println("\n=== INFORME B: TOP 10 PALABRAS MÁS REPETIDAS ===");
-        for (int i = 0; i < Math.min(10, ranking.size()); i++) {
+        System.out.println("\n=== INFORME B: RANKING COMPLETO POR FRECUENCIA ===");
+        for (int i = 0; i < ranking.size(); i++) {
             var e = ranking.get(i);
             System.out.printf("  %2d. %-14s (%d veces)%n", i + 1, e.getKey(), e.getValue());
         }
@@ -401,9 +463,31 @@ public class AnalizadorBecquerEA14 {
 }
 ```
 
+**Salida esperada (extracto):**
+```text
+=== INFORME A: ORDEN ALFABÉTICO ===
+  a              -> 5
+  abrirán        -> 1
+  ...
+  volverán       -> 3
+  vuelo          -> 1
+  y              -> 3
+
+=== INFORME B: RANKING COMPLETO POR FRECUENCIA ===
+   1. a              (5 veces)
+   2. las            (3 veces)
+   3. sus            (3 veces)
+   4. tu             (3 veces)
+   5. volverán       (3 veces)
+   6. y              (3 veces)
+   ...
+```
+
 ---
 
 ## Solución Ejercicio 9: Agrupación de Obras por Escritor con `Map<String, List<String>>` (Actividad EA15)
+
+**Idea clave:** Empleamos el patrón clásico de agrupación `TreeMap<String, List<String>>` + `computeIfAbsent(autor, k -> new ArrayList<>()).add(obra)`. Así los autores quedan ordenados alfabéticamente y luego ordenamos la lista de obras de cada autor con `Collections.sort`.
 
 ```java
 import java.util.ArrayList;
@@ -454,9 +538,22 @@ public class ObrasPorEscritorEA15 {
 }
 ```
 
+**Salida esperada:**
+```text
+=== CATÁLOGO LITERARIO POR AUTOR ===
+✒️ Calderón de la Barca (1 obras): [La vida es sueño]
+✒️ Federico García Lorca (1 obras): [Bodas de sangre]
+✒️ Lope de Vega (2 obras): [El perro del hortelano, Fuenteovejuna]
+✒️ Miguel de Cervantes (3 obras): [El Quijote, La Galatea, Rinconete y Cortadillo]
+
+🏆 Autor con más obras registradas: Miguel de Cervantes (3)
+```
+
 ---
 
 ## Solución Ejercicio 10: Agrupación de Alumnos por Calificación e Histograma (Actividad EA16)
+
+**Idea clave:** `NavigableMap<Integer, List<String>>` (`TreeMap`) agrupa los alumnos por nota y nos permite recorrerlos de `10` a `0` en `O(n log k)` mediante `descendingMap()`. Añadimos una barra de asteriscos (`"*".repeat(...)`) para visualizar el histograma de frecuencias.
 
 ```java
 import java.util.ArrayList;
@@ -481,18 +578,31 @@ public class AlumnosPorNotaEA16 {
             porNota.computeIfAbsent(nota, k -> new ArrayList<>()).add(alumno);
         }
 
-        System.out.println("=== ACTA DE CALIFICACIONES (DE 10 A 0) ===");
+        System.out.println("=== ACTA DE CALIFICACIONES E HISTOGRAMA (DE 10 A 0) ===");
         for (Map.Entry<Integer, List<String>> entrada : porNota.descendingMap().entrySet()) {
-            System.out.printf("Nota %2d (%d alumnos): %s%n",
-                    entrada.getKey(), entrada.getValue().size(), entrada.getValue());
+            String barra = "*".repeat(entrada.getValue().size());
+            System.out.printf("Nota %2d | %-4s (%d): %s%n",
+                    entrada.getKey(), barra, entrada.getValue().size(), entrada.getValue());
         }
     }
 }
 ```
 
+**Salida esperada:**
+```text
+=== ACTA DE CALIFICACIONES E HISTOGRAMA (DE 10 A 0) ===
+Nota 10 | **   (2): [Elena, Ana]
+Nota  9 | ***  (3): [Lucía, Sofía, David]
+Nota  7 | ***  (3): [Marcos, Jorge, Marta]
+Nota  5 | *    (1): [Pedro]
+Nota  4 | *    (1): [Carlos]
+```
+
 ---
 
 ## Solución Ejercicio 11: Gestión de Matrículas de 1º DAM/DAW con `HashMap<String, Alumno>`
+
+**Idea clave:** Indexamos por `nia` en un `HashMap` para garantizar unicidad (`putIfAbsent`) y acceso/modificación en `O(1)`. Para calcular medias por ciclo acumulamos suma y conteo usando `merge`.
 
 ```java
 import java.util.ArrayList;
@@ -582,9 +692,25 @@ public class SecretariaVirtual {
 }
 ```
 
+**Salida esperada (orientativa, el formato decimal depende de la configuración regional):**
+```text
+Ranking por nota media:
+  [1003] Clara        (DAM) -> Nota: 9,30
+  [1001] Laura        (DAM) -> Nota: 8,75
+  [1004] Hugo         (DAW) -> Nota: 8,10
+  [1002] Miguel       (DAW) -> Nota: 7,90
+Nota media por ciclo formativo: {DAM=9.025, DAW=8.0}
+```
+
 ---
 
 ## Solución Ejercicio 12: Coeficiente Binomial `C(n, k)` con Memoización en `Map`
+
+**Idea clave:** Sin caché, `C(60, 30)` realizaría del orden de 10¹⁷ llamadas recursivas (años de cómputo). Al almacenar cada par `"n,k"` ya calculado en `memo` (`O(1)` por consulta), reducimos el problema a `O(n · k)` estados únicos, resolviéndose en menos de un milisegundo.
+
+:::caution[¡Por qué NO usamos `computeIfAbsent` aquí dentro de la recursión!]
+En Java 9+, invocar `memo.computeIfAbsent(clave, c -> ...)` cuando la función lambda realiza **llamadas recursivas que insertan nuevas claves en el mismo `HashMap`** lanza `ConcurrentModificationException`. En algoritmos recursivos con memoización debemos comprobar primero `containsKey` / `get` y guardar después con `put`.
+:::
 
 ```java
 import java.util.HashMap;
@@ -609,12 +735,18 @@ public class CalculadoraCombinatoria {
 
     public static void main(String[] args) {
         long t0 = System.nanoTime();
-        long Formas = combinatorio(60, 30);
+        long formas = combinatorio(60, 30);
         long t1 = System.nanoTime();
 
-        System.out.println("C(60, 30) = " + Formas);
+        System.out.println("C(60, 30) = " + formas);
         System.out.printf("Calculado en %.3f ms gracias a %d estados memorizados en el Map.%n",
                 (t1 - t0) / 1_000_000.0, memo.size());
     }
 }
+```
+
+**Salida esperada (tiempo orientativo según equipo):**
+```text
+C(60, 30) = 118264581564861424
+Calculado en 0,450 ms gracias a 900 estados memorizados en el Map.
 ```

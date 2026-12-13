@@ -15,8 +15,8 @@ Al finalizar esta unidad didáctica serás capaz de:
 * Recorrer y manipular colecciones de forma segura empleando **`Enumeration`**, **`Iterator`**, **`ListIterator`**, **`Spliterator`** y la interfaz **`Iterable<T>`**.
 * Implementar correctamente el contrato entre **`equals(Object)`** y **`hashCode()`**, así como la ordenación natural (**`Comparable<T>`**) y externa multicriterio (**`Comparator<T>`**).
 * Dominar la arquitectura completa del **Java Collections Framework (JCF)**: listas (**`ArrayList`**, **`LinkedList`**, **`Vector`**), conjuntos (**`HashSet`**, **`TreeSet`**, **`LinkedHashSet`**, **`EnumSet`**), colas y pilas (**`Queue`**, **`PriorityQueue`**, **`Deque`**, **`ArrayDeque`**, **`Stack`**) y mapas (**`HashMap`**, **`TreeMap`**, **`LinkedHashMap`**, **`EnumMap`**, **`Properties`**).
-* Construir desde cero nuestros propios **Tipos de Datos Abstractos (TDA)**: listas enlazadas con reciclaje de memoria (*Freelists*), **Árboles Binarios (`ArbolB`)**, **Árboles Binarios de Búsqueda (`ArbolBB`)**, **Árboles Balanceados AVL (`ArbolBBB`)** y **Tablas Hash con Prueba Lineal (`TablaHashPL`)**.
-* Aplicar **algoritmos clásicos** de ordenación (**Inserción, Burbuja, QuickSort, MergeSort**), búsqueda (**Secuencial y Binaria**) y técnicas avanzadas (**Divide y vencerás, Programación Dinámica con Memoización, Voraces, Backtracking, Dijkstra y Kruskal**).
+* Construir desde cero nuestros propios **Tipos de Datos Abstractos (TDA)**: listas enlazadas con reciclaje de memoria (*Freelists*), **Árboles Binarios (`ArbolB`)**, **Árboles Binarios de Búsqueda (`ArbolBB`)**, **Tablas Hash con Prueba Lineal (`TablaHashPL`)** y comprender las rotaciones de los **Árboles Balanceados AVL (`ArbolBBB`)**.
+* Aplicar **algoritmos clásicos** de ordenación (**Inserción, Burbuja, QuickSort, MergeSort**), búsqueda (**Secuencial y Binaria**) y conocer las estrategias avanzadas de diseño (**Divide y vencerás, Programación Dinámica con Memoización, Voraces, Backtracking, Dijkstra y Kruskal**).
 * Comprender los fundamentos de la **programación concurrente con hilos (*Threads*)**, sincronización (**`synchronized`**, **`volatile`**, **`wait()`/`notifyAll()`**), el patrón **Productor-Consumidor**, **temporizadores (`Timer`)** y el uso de colecciones en entornos multihilo.
 
 ---
@@ -256,6 +256,24 @@ Cuando una clase genérica `Externa<T>` contiene una clase interna, debemos tene
 * Si la clase interna **reutiliza el mismo `<T>` de la externa**, no debe volver a declarar `<T>` en su cabecera (`class Interna { ... }`).
 * Si declaramos `class Interna<T> { ... }`, esa nueva `<T>` **oculta (*shadows*)** el parámetro `<T>` de la clase externa, tratándose como dos tipos completamente independientes.
 
+```java
+public class Externa<T> {
+    private T valorExterno;
+
+    // Reutiliza el mismo T de Externa
+    public class InternaCompartida {
+        public void mostrar(T otro) {
+            System.out.println(valorExterno + " - " + otro);
+        }
+    }
+
+    // Declara su propio <T>, ocultando al de Externa (¡evítalo usando otro nombre como <U>!)
+    public class InternaOculta<T> {
+        private T valorInterno; // Puede ser de distinto tipo que valorExterno
+    }
+}
+```
+
 ### 2.5. Tipos Limitados (*Bounded Types*: `<T extends ...>`)
 
 A veces no queremos que `<T>` pueda ser *cualquier* clase como `String` o `Scanner`, sino únicamente tipos numéricos que hereden de `java.lang.Number` para poder invocar sobre ellos métodos como `doubleValue()` o `intValue()`. Para restringir los tipos permitidos usamos la palabra clave **`extends`** (que en genéricos significa tanto «hereda de la clase» como «implementa la interfaz»):
@@ -292,7 +310,7 @@ System.out.println("Parte fraccionaria de 5.25: " + dOb.fraccion()); // 0.25
 
 También podemos:
 1. **Vincular un parámetro de tipo con otro:** `class Pareja<T, V extends T>` exige que el tipo `V` sea igual a `T` o una subclase de `T` (por ejemplo, `Pareja<Number, Integer>` es válido, pero `Pareja<Number, String>` no compila).
-2. **Establecer múltiples límites con `&`:** `class Analizador<T extends Number & Comparable<T> & Serializable>`. Si entre los límites hay una clase, **la clase debe figurar siempre en primer lugar** seguida de las interfaces.
+2. **Establecer múltiples límites con `&`:** `class Analizador<T extends Number & Comparable<T> & Serializable>`. Si entre los límites hay una clase, **la clase debe figurar siempre en primer lugar** seguida de las interfaces *(nota: la interfaz `Serializable` para guardar objetos en disco se estudiará en la Unidad 8)*.
 
 ### 2.6. Comodines (*Wildcards* `?`): Invarianza, Covarianza y Contravarianza
 
@@ -369,7 +387,13 @@ Debido al *Type Erasure*, **en tiempo de ejecución la JVM no distingue entre `A
 
 #### 3. No se pueden instanciar parámetros de tipo (`new T()`)
 Dentro de una clase `<E>`, escribir `E elem = new E();` es ilegal porque en ejecución la JVM no sabe qué constructor invocar para `E`.
-* **Solución profesional mediante Reflexión (`Class<E>`):** pasar el objeto `Class<E>` al método e instanciarlo dinámicamente:
+* **Solución recomendada en Java moderno (con factoría `Supplier<E>`):** pasar una referencia al constructor (`Persona::new`), que veremos en §2.8.D:
+  ```java
+  public static <E> void anadirNuevaInstancia(List<E> lista, java.util.function.Supplier<E> fabrica) {
+      lista.add(fabrica.get()); // ✅ Crea un nuevo E invocando la factoría
+  }
+  ```
+* **Alternativa avanzada (mediante Reflexión `Class<E>`, fuera del temario base):** pasar el objeto `Class<E>` e instanciarlo dinámicamente:
 
 ```java
 public static <E> void anadirNuevaInstancia(List<E> lista, Class<E> clase) throws Exception {
@@ -414,6 +438,10 @@ new NombreInterfazOClase(argumentosConstructor) {
 ```
 
 Observa cómo filtramos un array utilizando la interfaz funcional genérica `Predicate<Integer>` (`boolean test(Integer t)`):
+
+:::note[Sobre `java.util.function` y la Unidad 7]
+En esta unidad empleamos puntualmente interfaces funcionales estándar como `Predicate<T>` o `Consumer<T>` porque los métodos de las colecciones (`removeIf`, `forEach`, `computeIfAbsent`) las reciben como parámetro. El catálogo completo del paquete `java.util.function`, sus especializaciones primitivas y su composición se estudiarán en profundidad en la **Unidad 7 (La API Stream)**.
+:::
 
 ```java
 import java.util.function.Predicate;
@@ -494,7 +522,7 @@ Cuando una expresión lambda no hace más que **llamar directamente a un método
 | Tipo de Referencia | Expresión Lambda Equivalente | Sintaxis con `::` | Ejemplo real |
 | :--- | :--- | :--- | :--- |
 | **1. A un método estático** | `(args) -> Clase.metodoEstatico(args)` | `Clase::metodoEstatico` | `(String s) -> Integer.parseInt(s)` → **`Integer::parseInt`** |
-| **2. A un método de instancia de un tipo arbitrario** | `(obj, resto) -> obj.metodoInstancia(resto)` | `ClaseDelObj::metodoInstancia` | `(JugadorFutbol j) -> j.getEdad()` → **`JugadorFutbol::getEdad`**<br/>`(s1, s2) -> s1.compareToIgnoreCase(s2)` → **`String::compareToIgnoreCase`** |
+| **2. A un método de instancia de un tipo arbitrario** | `(obj, resto) -> obj.metodoInstancia(resto)` | `ClaseDelObj::metodoInstancia` | `(String s) -> s.length()` → **`String::length`**<br/>`(s1, s2) -> s1.compareToIgnoreCase(s2)` → **`String::compareToIgnoreCase`** |
 | **3. A un método de instancia de un objeto existente** | `(args) -> miObjeto.metodoInstancia(args)` | `miObjeto::metodoInstancia` | `(String s) -> System.out.println(s)` → **`System.out::println`** |
 | **4. A un constructor** | `(args) -> new Clase(args)` | `Clase::new` | `String[]::new` (en `lista.toArray(String[]::new)`) |
 
@@ -522,7 +550,7 @@ Con la llegada del *Java Collections Framework*, `Enumeration` fue sustituida po
 | **`void remove()`** | Elimina de la colección subyacente el **último elemento devuelto por `next()`**. Si se llama sin haber invocado antes a `next()`, o dos veces seguidas para el mismo paso, lanza `IllegalStateException`. |
 | **`default void forEachRemaining(Consumer<? super E> action)`** | Procesa funcionalmente todos los elementos restantes del iterador. |
 
-:::warning[¡Peligro de `ConcurrentModificationException` al borrar en un bucle!]
+:::caution[¡Peligro de `ConcurrentModificationException` al borrar en un bucle!]
 Si mientras estás recorriendo una colección con un bucle `for-each` o un `Iterator` intentas borrar un elemento llamando directamente a `coleccion.remove(elem)`, Java lanzará inmediatamente una **`ConcurrentModificationException`** (comportamiento *fail-fast*) porque has alterado la estructura a espaldas del iterador.
 Para borrar elementos durante un recorrido tienes **dos formas seguras**:
 1. Usar el método **`it.remove()`** del propio `Iterator`.
@@ -615,6 +643,10 @@ public class ListIteratorDemo {
 ```
 
 ### 3.3. `Spliterator<T>`: Iteración Particionable y Funcional
+
+:::note[Contenido de ampliación]
+`Spliterator<T>` es una interfaz avanzada pensada para el procesamiento paralelo interno de la API Stream (Unidad 7). Conviene conocer su existencia, aunque en la práctica habitual utilizarás `Iterator` y el bucle `for-each`.
+:::
 
 Introducido en Java 8 en la interfaz `Iterable`, el **`Spliterator<T>`** (*Splitable Iterator*) combina el recorrido funcional con la capacidad de **dividir la colección en mitades independientes** para procesarla en paralelo:
 
@@ -861,6 +893,57 @@ public class JugadorFutbol implements Comparable<JugadorFutbol> {
 }
 ```
 
+#### La Evolución en 5 Etapas para Ordenar Objetos en Java (De Clase Dedicada a `::`)
+Observa cómo se conectan las herramientas de la **sección §2.8** (clases anónimas, lambdas y referencias a métodos) con `Comparator` para ordenar una lista de objetos `Pera` por peso (y cómo invertir o encadenar criterios con `.reversed()`):
+
+```java
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import static java.util.Comparator.comparing;
+
+public class EvolucionOrdenacion {
+    public record Pera(String color, Integer peso) {}
+
+    // Etapa 1: Clase externa dedicada que implementa Comparator
+    static class ComparadorPesoPera implements Comparator<Pera> {
+        @Override
+        public int compare(Pera p1, Pera p2) {
+            return p1.peso().compareTo(p2.peso());
+        }
+    }
+
+    public static void main(String[] args) {
+        List<Pera> inventario = new ArrayList<>(List.of(
+                new Pera("Verde", 180),
+                new Pera("Amarilla", 120),
+                new Pera("Roja", 150)
+        ));
+
+        // 1. Con instancia de clase dedicada:
+        inventario.sort(new ComparadorPesoPera());
+
+        // 2. Con Clase Anónima:
+        inventario.sort(new Comparator<Pera>() {
+            @Override
+            public int compare(Pera p1, Pera p2) {
+                return p1.peso().compareTo(p2.peso());
+            }
+        });
+
+        // 3. Con Expresión Lambda:
+        inventario.sort((p1, p2) -> p1.peso().compareTo(p2.peso()));
+
+        // 4. Con Comparator.comparing y Lambda:
+        inventario.sort(comparing(p -> p.peso()));
+
+        // 5. Con Referencia a Método (máxima legibilidad; .reversed() invierte el orden):
+        inventario.sort(comparing(Pera::peso).reversed());
+        System.out.println("Peras de mayor a menor peso: " + inventario);
+    }
+}
+```
+
 ---
 
 ## 5. El Framework de Colecciones de Java (JCF): `Collection<E>`, Listas, Conjuntos, Colas y Pilas
@@ -1011,7 +1094,7 @@ public class ConjuntosDemo {
 
         Set<String> exclusivosBackend = new HashSet<>(backend);
         exclusivosBackend.removeAll(datos); // Diferencia (A - B)
-        System.out.println("Solo en Backend: " + exclusivosBackend); // [Java, Docker]
+        System.out.println("Solo en Backend: " + exclusivosBackend); // p. ej. [Java, Docker] (el orden puede variar)
 
         // 2. Búsquedas de proximidad con TreeSet (NavigableSet)
         NavigableSet<Integer> horasTren = new TreeSet<>(Set.of(800, 1030, 1315, 1645, 2000));
@@ -1142,6 +1225,39 @@ En Java existen dos formas de trabajar con pilas:
 2. **La interfaz `Deque<E>` y la clase `ArrayDeque<E>` (Recomendación oficial en Java moderno):**
    **`Deque<E>`** (*Double Ended Queue* o bicola) permite insertar y extraer elementos en `O(1)` tanto por el principio como por el final, pudiendo actuar como **Cola FIFO** (`offerLast` / `pollFirst`) o como **Pila LIFO** (`push` / `pop` / `peek`). **`ArrayDeque<E>`** (implementada sobre un array circular sin nodos enlazados ni bloqueos de sincronización) es **más rápida que `Stack<E>` cuando se usa como pila y más rápida que `LinkedList<E>` cuando se usa como cola**.
 
+```java
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class DequeDemo {
+    public static void main(String[] args) {
+        // 1. ArrayDeque usada como PILA (LIFO): push, peek, pop
+        Deque<String> historial = new ArrayDeque<>();
+        historial.push("inicio.html");
+        historial.push("catalogo.html");
+        historial.push("carrito.html");
+
+        System.out.println("Página actual (cima): " + historial.peek()); // carrito.html
+        System.out.print("Retrocediendo (LIFO): ");
+        while (!historial.isEmpty()) {
+            System.out.print(historial.pop() + " "); // carrito.html catalogo.html inicio.html
+        }
+        System.out.println();
+
+        // 2. ArrayDeque usada como COLA (FIFO): offer, poll
+        Deque<String> colaTurnos = new ArrayDeque<>();
+        colaTurnos.offer("Turno-01");
+        colaTurnos.offer("Turno-02");
+        colaTurnos.offer("Turno-03");
+
+        System.out.print("Atendiendo (FIFO): ");
+        while (!colaTurnos.isEmpty()) {
+            System.out.print(colaTurnos.poll() + " "); // Turno-01 Turno-02 Turno-03
+        }
+    }
+}
+```
+
 ---
 
 ## 6. Mapas, Diccionarios y Arrays Asociativos (`Map<K, V>`)
@@ -1180,7 +1296,7 @@ public class MapasModernosDemo {
         for (String p : palabras) {
             frecuencias.merge(p, 1, Integer::sum); // Si no está pone 1; si está, suma 1 al actual
         }
-        System.out.println("Frecuencias: " + frecuencias); // {codigo=2, java=3, colecciones=1}
+        System.out.println("Frecuencias: " + frecuencias); // p. ej. {codigo=2, java=3, colecciones=1} (el orden puede variar)
 
         // PATRÓN 2: Agrupar elementos en un Map<String, List<String>> con computeIfAbsent()
         Map<String, List<String>> alumnosPorCurso = new HashMap<>();
@@ -1233,6 +1349,37 @@ La correspondencia entre las implementaciones de `Map<K, V>` y las de `Set<E>` e
 Un `HashMap` nace por defecto con una capacidad de **`16` cubetas (*buckets*)** y un factor de carga de **`0.75`** (hace *rehashing* al llegar a `12` entradas). Si varias claves producen colisión y caen en la misma cubeta, se encadenan en una lista enlazada. Pero si una misma cubeta acumula **8 o más nodos** (y la tabla tiene al menos 64 cubetas), `HashMap` **transforma automáticamente esa lista en un Árbol Rojo-Negro balanceado**, garantizando que incluso en el peor escenario de colisiones la búsqueda sea **`O(log n)`** en lugar de degradarse a `O(n)`.
 :::
 
+Observa en este ejemplo cómo cambia el orden de recorrido de las mismas claves según la implementación elegida:
+
+```java
+import java.util.*;
+
+public class ComparativaMapasDemo {
+    public static void main(String[] args) {
+        Map<String, Integer> hash = new HashMap<>();
+        Map<String, Integer> linked = new LinkedHashMap<>();
+        Map<String, Integer> tree = new TreeMap<>();
+
+        for (String nombre : List.of("Carlos", "Ana", "Luis")) {
+            hash.put(nombre, nombre.length());
+            linked.put(nombre, nombre.length());
+            tree.put(nombre, nombre.length());
+        }
+
+        System.out.println("HashMap (sin orden):         " + hash);
+        System.out.println("LinkedHashMap (inserción):   " + linked); // {Carlos=6, Ana=3, Luis=4}
+        System.out.println("TreeMap (orden alfabético):  " + tree);   // {Ana=3, Carlos=6, Luis=4}
+    }
+}
+```
+
+#### Navegación por Rangos con `NavigableMap<K, V>` (`TreeMap`)
+Al igual que `TreeSet` implementa `NavigableSet`, **`TreeMap<K, V>` implementa `NavigableMap<K, V>`**, ofreciendo métodos muy útiles para búsquedas por rango e inversión de orden:
+* **`firstEntry()` / `lastEntry()`** y **`pollFirstEntry()` / `pollLastEntry()`**: consultan o extraen la pareja con menor/mayor clave.
+* **`floorKey(k)` / `ceilingKey(k)`**: devuelven la mayor clave `≤ k` o la menor clave `≥ k` (o `null` si no existe).
+* **`headMap(k, inclusivo)`**, **`tailMap(k, inclusivo)`** y **`subMap(desde, inc1, hasta, inc2)`**: devuelven vistas parciales del mapa por rango de claves.
+* **`descendingMap()`**: devuelve una vista del mapa ordenada en **sentido inverso** (de mayor a menor clave).
+
 ### 6.3. Las 3 Vistas de un Mapa (`keySet`, `values`, `entrySet`) y las Vistas Respaldadas (*Backed Views*)
 
 Aunque `Map<K, V>` no hereda de `Collection`, ofrece tres métodos que devuelven **vistas de colección** para poder recorrerlo:
@@ -1250,7 +1397,7 @@ for (Map.Entry<String, Double> entrada : notas.entrySet()) {
 }
 ```
 
-:::warning[¡Qué es una Vista Respaldada (*Backed View*)!]
+:::caution[¡Qué es una Vista Respaldada (*Backed View*)!]
 Tanto `mapa.keySet()`, `mapa.values()` y `mapa.entrySet()`, como **`lista.subList(desde, hasta)`** en `List` o **`treeSet.subSet(a, b)`** / **`treeMap.subMap(a, b)`** **NO crean una copia independiente en memoria**, sino una **vista conectada en vivo (*backed view*)** a la colección original:
 * Si haces `mapa.keySet().remove("Luis")`, **se borra la entrada completa de `"Luis"` en el `mapa` original**.
 * Si haces `lista.subList(1, 4).clear()`, **habrás eliminado los elementos de las posiciones 1, 2 y 3 de la `lista` original**.
@@ -1260,7 +1407,7 @@ Tanto `mapa.keySet()`, `mapa.values()` y `mapa.entrySet()`, como **`lista.subLis
 
 En el paquete `java.util` conviven dos clases históricas de diccionarios:
 * **`Hashtable<K, V>`** (subclase de la clase abstracta obsoleta `Dictionary<K, V>`): versión sincronizada de `HashMap` que no admite claves ni valores `null`. Hoy en día ha sido reemplazada por `HashMap` (en monohilo) y `ConcurrentHashMap` (en alta concurrencia).
-* **`Properties`**: subclase de `Hashtable<Object, Object>` diseñada específicamente para gestionar **parámetros de configuración donde tanto la clave como el valor son `String`**, con soporte nativo para guardar y cargar desde ficheros `.properties` o `.xml`:
+* **`Properties`**: subclase de `Hashtable<Object, Object>` diseñada específicamente para gestionar **parámetros de configuración donde tanto la clave como el valor son `String`**, con soporte nativo para guardar y cargar desde ficheros `.properties` o `.xml` *(la lectura y escritura directa sobre ficheros en disco se verá en la **Unidad 8**; aquí probaremos con flujos en memoria)*:
   * `String getProperty(String clave)` y `String getProperty(String clave, String valorPorDefecto)`.
   * `Object setProperty(String clave, String valor)`.
   * `Set<String> stringPropertyNames()`: conjunto de nombres de propiedades.
@@ -1318,6 +1465,48 @@ flowchart TD
     OrdenMap -->|"No (Máxima velocidad O(1))"| HM["HashMap&lt;K, V&gt; (o EnumMap si es enum)"]
     OrdenMap -->|"Ordenados por clave"| TM["TreeMap&lt;K, V&gt; (O(log n))"]
     OrdenMap -->|"Orden de inserción"| LHM["LinkedHashMap&lt;K, V&gt; (O(1))"]
+```
+
+### 6.6. La Clase de Utilidades `java.util.Collections`
+
+Al igual que `java.util.Arrays` proporciona métodos estáticos para operar sobre arrays, la clase **`java.util.Collections`** ofrece un repertorio imprescindible de algoritmos estáticos para manipular, consultar y proteger colecciones:
+
+| Método de `Collections` | Descripción y Uso Principal |
+| :--- | :--- |
+| **`sort(List<T>)` / `sort(List<T>, Comparator)`** | Ordena una lista *in situ* (`O(n log n)`) usando orden natural o comparador. |
+| **`binarySearch(List, clave)`** | Busca una clave en una lista **ya ordenada** en tiempo `O(log n)`. |
+| **`reverse(List<?>)`** | Invierte el orden de los elementos de la lista. |
+| **`shuffle(List<?>)`** | Baraja aleatoriamente los elementos de la lista (útil para juegos o sorteos). |
+| **`swap(List<?>, int i, int j)`** | Intercambia los elementos de las posiciones `i` y `j`. |
+| **`min(Collection)` / `max(Collection)`** | Devuelve el elemento mínimo o máximo según `Comparable` o un `Comparator`. |
+| **`frequency(Collection<?>, Object o)`** | Cuenta cuántas veces aparece el elemento `o` en la colección. |
+| **`nCopies(int n, T o)`** | Devuelve una lista inmutable con `n` copias de la referencia `o`. |
+| **`emptyList()` / `emptySet()` / `emptyMap()`** | Devuelven colecciones inmutables vacías sin reservar nueva memoria. |
+| **`unmodifiableList(List)`** (y `Set`/`Map`) | Devuelve una vista de **solo lectura** que envuelve una colección mutable existente. |
+
+```java
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class UtilidadesCollectionsDemo {
+    public static void main(String[] args) {
+        List<Integer> puntos = new ArrayList<>(List.of(40, 10, 80, 10, 25));
+
+        Collections.sort(puntos);                 // [10, 10, 25, 40, 80]
+        int pos = Collections.binarySearch(puntos, 40); // Índice 3
+        int repeticiones = Collections.frequency(puntos, 10); // 2
+        int maximo = Collections.max(puntos);     // 80
+
+        Collections.reverse(puntos);              // [80, 40, 25, 10, 10]
+        Collections.shuffle(puntos);              // Orden aleatorio
+
+        // Vista de solo lectura (si intentas modificar 'soloLectura' lanzará UnsupportedOperationException)
+        List<Integer> soloLectura = Collections.unmodifiableList(puntos);
+        System.out.println("Posición de 40: " + pos + " | Repeticiones de 10: " + repeticiones + " | Máx: " + maximo);
+        System.out.println("Vista protegida: " + soloLectura);
+    }
+}
 ```
 
 ---
@@ -1500,9 +1689,38 @@ public class ListaE<E> implements Lista<E> {
 ```
 
 #### 3. Optimización de Memoria con *Freelists* (Reciclaje de Nodos)
-Si una lista enlazada inserta y borra millones de elementos por segundo, invocar continuamente `new Nodo(...)` y dejar nodos huérfanos satura al recolector de basura (*Garbage Collector*). La técnica de **lista de nodos libres (*Freelist*)** añade en la clase `Nodo` un puntero estático `freelist` que actúa como una pila de reciclaje:
+Si una lista enlazada inserta y borra millones de elementos por segundo, invocar continuamente `new Nodo(...)` y dejar nodos huérfanos satura al recolector de basura (*Garbage Collector*). La técnica de **lista de nodos libres (*Freelist*)** añade en la clase `Nodo` un puntero estático `freelist` que actúa como una pila de reciclaje (usando el comodín `Nodo<?>` para cumplir la restricción de genéricos estáticos vista en §2.7.5):
 * Cuando se borra un nodo, en lugar de abandonarlo se llama a `nodo.libera()`, que limpia su dato (`elem = null`) y lo apila en `freelist` en **`O(1)`**.
 * Cuando se necesita un nodo nuevo, en lugar de hacer `new` directo se llama a `Nodo.getNodo(elem, sig)`, que reutiliza inmediatamente un nodo de `freelist` si hay alguno disponible y solo ejecuta `new` si la pila de reciclaje está vacía.
+
+```java
+class NodoReciclable<E> {
+    E elem;
+    NodoReciclable<E> sig;
+    private static NodoReciclable<?> freelist = null; // Comodín <?> permitido en static
+
+    private NodoReciclable(E elem, NodoReciclable<E> sig) {
+        this.elem = elem;
+        this.sig = sig;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <E> NodoReciclable<E> getNodo(E elem, NodoReciclable<E> sig) {
+        if (freelist == null) return new NodoReciclable<>(elem, sig);
+        NodoReciclable<E> reciclado = (NodoReciclable<E>) freelist;
+        freelist = freelist.sig;
+        reciclado.elem = elem;
+        reciclado.sig = sig;
+        return reciclado;
+    }
+
+    public void libera() {
+        this.elem = null;
+        this.sig = (NodoReciclable<E>) freelist;
+        freelist = this;
+    }
+}
+```
 
 #### 4. Listas Doblemente Enlazadas y Listas Multinivel (*SkipLists*)
 * **Lista Doblemente Enlazada:** en `ListaE<E>`, todos los métodos eran `O(1)` excepto `ant()` (retroceder), que costaba `O(n)` porque había que buscar el nodo previo desde `cabecera`. Añadiendo un puntero `ant` en cada `Nodo<E>`, el método `ant()` pasa también a ejecutarse en tiempo constante **`O(1)`**.
@@ -1652,26 +1870,38 @@ public class ArbolBB<K extends Comparable<K>, E> {
 
     public void put(K k, E elem) {
         raiz = putHelper(raiz, k, elem);
-        ne++;
     }
 
     private NodoBB<K, E> putHelper(NodoBB<K, E> nodo, K k, E elem) {
-        if (nodo == null) return new NodoBB<>(k, elem);
-        if (k.compareTo(nodo.clave) < 0) {
+        if (nodo == null) {
+            ne++;
+            return new NodoBB<>(k, elem);
+        }
+        int cmp = k.compareTo(nodo.clave);
+        if (cmp < 0) {
             nodo.izq = putHelper(nodo.izq, k, elem);
-        } else {
+        } else if (cmp > 0) {
             nodo.der = putHelper(nodo.der, k, elem);
+        } else {
+            nodo.elem = elem; // Si la clave ya existe, actualiza su valor sin duplicar nodo
         }
         return nodo;
     }
 
     public E delete(K k) {
-        E borrado = get(k);
-        if (borrado != null) {
-            raiz = deleteHelper(raiz, k);
-            ne--;
-        }
+        NodoBB<K, E> encontrado = buscarNodo(raiz, k);
+        if (encontrado == null) return null;
+        E borrado = encontrado.elem;
+        raiz = deleteHelper(raiz, k);
+        ne--;
         return borrado;
+    }
+
+    private NodoBB<K, E> buscarNodo(NodoBB<K, E> nodo, K k) {
+        if (nodo == null) return null;
+        int cmp = k.compareTo(nodo.clave);
+        if (cmp == 0) return nodo;
+        return (cmp < 0) ? buscarNodo(nodo.izq, k) : buscarNodo(nodo.der, k);
     }
 
     private NodoBB<K, E> deleteHelper(NodoBB<K, E> nodo, K k) {
@@ -1727,6 +1957,102 @@ Si tras insertar o borrar un nodo el factor de balanceo de algún ancestro pasa 
 En las llamadas recursivas de un árbol AVL (`putHelper` y `deleteHelper`), el método necesita devolver el `NodoBBB` resultante y, **al mismo tiempo**, avisar al padre mediante un booleano `cambiaAltura` de si la altura del subárbol ha cambiado. Como en Java los tipos `boolean` se pasan por valor, un patrón muy limpio consiste en envolver el booleano en una pequeña clase genérica **`PPV<T>`** (`class PPV<T> { T valor; }`) para que las llamadas recursivas puedan modificar `cambiaAltura.valor = false` al subir por el árbol.
 :::
 
+Veamos cómo se estructuran el contenedor `PPV<T>`, el nodo AVL y las rotaciones dentro de `ArbolBBB` *(los reajustes de `fb = 0` mostrados en las rotaciones simples corresponden al caso de inserción; en el borrado, si el hijo tenía `fb = 0`, los factores resultantes son `-1`/`+1`)*:
+
+```java
+public class ArbolBBB<K extends Comparable<K>, E> {
+
+    static class PPV<T> {
+        T valor;
+        PPV(T valor) { this.valor = valor; }
+    }
+
+    static class NodoBBB<K, E> {
+        K clave;
+        E elem;
+        int fb; // Factor de balanceo: -1, 0 o +1
+        NodoBBB<K, E> izq, der;
+
+        NodoBBB(K clave, E elem) {
+            this.clave = clave;
+            this.elem = elem;
+            this.fb = 0;
+        }
+    }
+
+    private NodoBBB<K, E> raiz;
+
+    public void put(K k, E elem) {
+        raiz = putHelper(raiz, k, elem, new PPV<>(false));
+    }
+
+    private NodoBBB<K, E> putHelper(NodoBBB<K, E> p, K k, E elem, PPV<Boolean> cambiaAltura) {
+        if (p == null) {
+            cambiaAltura.valor = true;
+            return new NodoBBB<>(k, elem);
+        }
+        int cmp = k.compareTo(p.clave);
+        if (cmp < 0) {
+            p.izq = putHelper(p.izq, k, elem, cambiaAltura);
+            if (cambiaAltura.valor) {
+                if (p.fb == 1) { p.fb = 0; cambiaAltura.valor = false; }
+                else if (p.fb == 0) { p.fb = -1; }
+                else { // p.fb == -2 -> desequilibrio izquierdo (LL o LR)
+                    p = (p.izq.fb <= 0) ? rotacionDerecha(p) : rotacionDobleLR(p);
+                    cambiaAltura.valor = false;
+                }
+            }
+        } else if (cmp > 0) {
+            p.der = putHelper(p.der, k, elem, cambiaAltura);
+            if (cambiaAltura.valor) {
+                if (p.fb == -1) { p.fb = 0; cambiaAltura.valor = false; }
+                else if (p.fb == 0) { p.fb = 1; }
+                else { // p.fb == +2 -> desequilibrio derecho (RR o RL)
+                    p = (p.der.fb >= 0) ? rotacionIzquierda(p) : rotacionDobleRL(p);
+                    cambiaAltura.valor = false;
+                }
+            }
+        } else {
+            p.elem = elem;
+            cambiaAltura.valor = false;
+        }
+        return p;
+    }
+
+    // Rotación Simple Derecha (Caso LL en inserción)
+    private NodoBBB<K, E> rotacionDerecha(NodoBBB<K, E> p) {
+        NodoBBB<K, E> q = p.izq;
+        p.izq = q.der;
+        q.der = p;
+        p.fb = 0;
+        q.fb = 0;
+        return q;
+    }
+
+    // Rotación Simple Izquierda (Caso RR en inserción, ej. 10 -> 20 -> 30)
+    private NodoBBB<K, E> rotacionIzquierda(NodoBBB<K, E> p) {
+        NodoBBB<K, E> q = p.der;
+        p.der = q.izq;
+        q.izq = p;
+        p.fb = 0;
+        q.fb = 0;
+        return q;
+    }
+
+    // Rotación Doble Izquierda-Derecha (Caso LR)
+    private NodoBBB<K, E> rotacionDobleLR(NodoBBB<K, E> p) {
+        p.izq = rotacionIzquierda(p.izq);
+        return rotacionDerecha(p);
+    }
+
+    // Rotación Doble Derecha-Izquierda (Caso RL)
+    private NodoBBB<K, E> rotacionDobleRL(NodoBBB<K, E> p) {
+        p.der = rotacionDerecha(p.der);
+        return rotacionIzquierda(p);
+    }
+}
+```
+
 ### 7.6. Implementación de una Tabla Hash Propia (`TablaHashPL<K, V>`)
 
 Para comprender por qué `HashMap` alcanza complejidad **`O(1)`**, veamos cómo construir nuestra propia tabla hash desde cero:
@@ -1758,6 +2084,10 @@ Cuando dos claves distintas producen el mismo índice hash (`colisión`), existe
 Supongamos que `"Ana"` y `"Eva"` colisionan en la casilla `5`. `"Ana"` ocupa la `5` y `"Eva"` se desplaza a la `6`. Si más tarde borramos a `"Ana"` dejando la casilla `5` completamente vacía (`null`), ¡cuando busquemos a `"Eva"` miraremos la casilla `5`, la veremos vacía y concluiremos erróneamente que `"Eva"` no está en la tabla!
 * **Solución (Marca Lápida / *Tombstone*):** cada `Slot` incluye un booleano **`boolean borrada`**. Al borrar una clave no se destruye el `Slot`, sino que se marca `borrada = true`. Así, las búsquedas siguen saltando por encima de las casillas borradas, mientras que las nuevas inserciones pueden reutilizarlas. Además, cuando el número de casillas ocupadas supera los **`2/3` de la capacidad**, la tabla invoca `extiende()` duplicando su tamaño al siguiente número primo y reinsertando los elementos activos.
 
+:::tip[Implementación completa en el Boletín Extras]
+Encontrarás la clase `TablaHashPL<K, V>` íntegra y ejecutable en el [**Proyecto 5 del Boletín 06 — Extras**](/ProgramacionDAM/ud06/boletin-06-extras/).
+:::
+
 ---
 
 ## 8. Algoritmos Clásicos sobre Estructuras de Datos
@@ -1778,7 +2108,7 @@ El dominio de las estructuras de datos se completa con los **algoritmos clásico
 * Si ordenas un array de **objetos** (`Object[]`, `Persona[]`) o una lista (`Collections.sort`), Java utiliza **TimSort** (un híbrido avanzado de **MergeSort** e **Inserción**), porque para objetos es fundamental que la ordenación sea **estable** (es decir, que dos objetos empatados conserven exactamente el orden relativo que tenían antes de ordenar).
 :::
 
-Veamos la implementación limpia en Java de **Inserción Directa**, **Burbuja Optimizada** y **QuickSort**:
+Veamos la implementación limpia en Java de **Inserción Directa**, **Burbuja Optimizada**, **QuickSort** y **MergeSort**:
 
 ```java
 public class AlgoritmosOrdenacion {
@@ -1814,9 +2144,10 @@ public class AlgoritmosOrdenacion {
 
     // 3. Ordenación RÁPIDA (QUICKSORT) — O(n log n)
     public static void quickSort(int[] v, int izq, int der) {
+        if (izq >= der) return; // Guarda para arrays vacíos o subarrays de longitud <= 1
         int i = izq;
         int j = der;
-        int pivote = v[(izq + der) / 2];
+        int pivote = v[izq + (der - izq) / 2];
 
         while (i <= j) {
             while (v[i] < pivote) i++;
@@ -1831,6 +2162,26 @@ public class AlgoritmosOrdenacion {
         }
         if (izq < j) quickSort(v, izq, j);
         if (i < der) quickSort(v, i, der);
+    }
+
+    // 4. Ordenación por MEZCLA (MERGESORT) — O(n log n) garantizado en todo caso
+    public static void mergeSort(int[] v, int izq, int der) {
+        if (izq >= der) return;
+        int medio = izq + (der - izq) / 2;
+        mergeSort(v, izq, medio);
+        mergeSort(v, medio + 1, der);
+        mezclar(v, izq, medio, der);
+    }
+
+    private static void mezclar(int[] v, int izq, int medio, int der) {
+        int[] aux = new int[der - izq + 1];
+        int i = izq, j = medio + 1, k = 0;
+        while (i <= medio && j <= der) {
+            aux[k++] = (v[i] <= v[j]) ? v[i++] : v[j++];
+        }
+        while (i <= medio) aux[k++] = v[i++];
+        while (j <= der) aux[k++] = v[j++];
+        System.arraycopy(aux, 0, v, izq, aux.length);
     }
 }
 ```
@@ -1915,7 +2266,7 @@ En un sistema operativo moderno conviven dos niveles de concurrencia:
 | **Coste de creación** | Pesado en recursos del sistema operativo. | Muy ligero (y casi instantáneo con los **Hilos Virtuales** introducidos en Java 21/25 LTS). |
 
 :::note[¿Cuándo usar hilos y cuándo NO usarlos?]
-* **Cuándo SÍ usarlos:** para aprovechar los múltiples núcleos de la CPU en cálculos intensivos, atender múltiples clientes en red simultáneamente o evitar que una tarea lenta (lectura de disco, red o base de datos) congele la interfaz gráfica de usuario (como el hilo despachador de eventos de AWT/Swing).
+* **Cuándo SÍ usarlos:** para aprovechar los múltiples núcleos de la CPU en cálculos intensivos, atender múltiples clientes en red simultáneamente o evitar que una tarea lenta (lectura de disco, red o base de datos) congele la interfaz gráfica de usuario (como el hilo despachador de eventos de AWT/Swing, que veremos en la **Unidad 9**).
 * **Cuándo NO abusar de ellos:** crear hilos añade sobrecoste de planificación (*context switching*) y complejidad de sincronización; para tareas triviales y breves, el código secuencial es más simple, predecible y fácil de depurar.
 :::
 
@@ -1941,7 +2292,7 @@ public class CreacionHilosDemo {
         // Si llamas a run(), se ejecuta en el hilo actual sin crear concurrencia.
         hiloPlataforma.start();
 
-        // 2. Novedad en Java 21 / 25 LTS: Hilos Virtuales ultraligeros (Project Loom)
+        // 2. Novedad en Java 21 / 25 LTS (Ampliación): Hilos Virtuales ultraligeros (Project Loom)
         Thread hiloVirtual = Thread.ofVirtual().name("Virtual-1").start(tarea);
 
         // Esperamos a que ambos hilos terminen antes de finalizar main
@@ -1965,8 +2316,8 @@ Durante su vida, un hilo atraviesa los siguientes estados (`Thread.State`):
 * **`join()` e `isAlive()`**: `hilo.isAlive()` devuelve `true` si el hilo ha arrancado y aún no ha muerto. `hilo.join()` hace que el hilo actual espere hasta que `hilo` termine su ejecución.
 * **`setDaemon(boolean)`**: marca un hilo como **demonio** (hilo de servicio en segundo plano, como el *Garbage Collector*). La JVM se cierra automáticamente en cuanto terminan todos los hilos de usuario normales, sin esperar a los hilos demonio.
 
-:::danger[¿Por qué `stop()`, `suspend()` y `resume()` fueron eliminados?]
-Los antiguos métodos `Thread.stop()` y `Thread.suspend()` eran intrínsecamente inseguros: matar un hilo a mitad de una operación con `stop()` liberaba de golpe todos sus monitores dejando los objetos compartidos en un **estado corrupto e inconsistente**, y `suspend()` retenía los cerrojos provocando bloqueos mortales (*deadlocks*).
+:::danger[¿Por qué `stop()`, `suspend()` y `resume()` están prohibidos o eliminados?]
+Los antiguos métodos `Thread.stop()` (que desde JDK 20 lanza `UnsupportedOperationException`) y `Thread.suspend()` / `resume()` (eliminados) eran intrínsecamente inseguros: matar un hilo a mitad de una operación con `stop()` liberaba de golpe todos sus monitores dejando los objetos compartidos en un **estado corrupto e inconsistente**, y `suspend()` retenía los cerrojos provocando bloqueos mortales (*deadlocks*).
 **Para detener un hilo de forma segura**, utiliza una bandera booleana **`volatile boolean ejecutando = true;`** o comprueba **`!Thread.currentThread().isInterrupted()`** en la condición del bucle `while` de su método `run()`.
 :::
 
@@ -2076,18 +2427,65 @@ public class ProductorConsumidorDemo {
             notifyAll(); // Avisa al consumidor de que ya hay un dato listo
         }
     }
+
+    public static void main(String[] args) {
+        Bandeja bandeja = new Bandeja();
+        Thread productor = new Thread(() -> {
+            for (int i = 1; i <= 3; i++) bandeja.poner("Pedido #" + i);
+        });
+        Thread consumidor = new Thread(() -> {
+            for (int i = 1; i <= 3; i++) System.out.println("Recibido: " + bandeja.coger());
+        });
+        productor.start();
+        consumidor.start();
+    }
 }
 ```
+
+:::tip[Alternativa moderna en Java: `BlockingQueue<E>`]
+En producción, en lugar de programar manualmente `wait()` y `notifyAll()`, se utiliza una cola bloqueante de `java.util.concurrent` como **`ArrayBlockingQueue<String>`**, cuyos métodos `put()` y `take()` gestionan internamente la espera y sincronización entre productor y consumidor.
+:::
 
 #### La Inmutabilidad como Defensa Definitiva en Concurrencia
 Un objeto **inmutable** (aquel cuyos atributos son `private final`, no tiene métodos *setter* que alteren su estado y no expone referencias a objetos mutables internos, como un `record ColorRGB(int r, int g, int b)` o la clase `String`) **es automáticamente 100 % seguro frente a hilos (*thread-safe*) sin necesidad de usar `synchronized`**, porque ningún hilo puede corromper un estado que jamás cambia tras su construcción.
 
 ### 9.8. Temporizadores (`Timer` y `TimerTask`) y Colecciones Concurrentes
 
-* **Planificación temporal con `java.util.Timer` y `TimerTask`:** permite programar tareas para que se ejecuten tras un retardo (`timer.schedule(tarea, retardoMs)`) o de forma periódica repetitiva (`schedule(tarea, retardo, periodo)` o `scheduleAtFixedRate(...)`). *(En aplicaciones modernas con múltiples tareas concurrentes también se utiliza `ScheduledExecutorService`)*.
+* **Planificación temporal con `java.util.Timer` y `TimerTask`:** permite programar tareas para que se ejecuten tras un retardo (`timer.schedule(tarea, retardoMs)`) o de forma periódica repetitiva (`schedule(tarea, retardo, periodo)` o `scheduleAtFixedRate(...)`). Recuerda invocar **`timer.cancel()`** cuando quieras detener el temporizador y liberar su hilo en segundo plano.
 * **Colecciones en entornos multihilo:**
   * Las colecciones habituales (`ArrayList`, `HashSet`, `HashMap`, `TreeMap`) **NO son *thread-safe*** por diseño para ofrecer la máxima velocidad en un solo hilo.
   * Si varios hilos van a modificarlas a la vez, nunca uses las viejas clases `Vector` o `Hashtable`. Utiliza los envoltorios sincronizados **`Collections.synchronizedList(new ArrayList<>())`** o, mejor aún, las colecciones de alto rendimiento del paquete `java.util.concurrent`: **`ConcurrentHashMap<K, V>`**, **`CopyOnWriteArrayList<E>`** y **`BlockingQueue<E>`**.
+
+```java
+import java.util.Timer;
+import java.util.TimerTask;
+import java.util.concurrent.ConcurrentHashMap;
+
+public class TemporizadorYConcurrenciaDemo {
+    public static void main(String[] args) throws InterruptedException {
+        ConcurrentHashMap<String, Integer> visitas = new ConcurrentHashMap<>();
+        Timer temporizador = new Timer();
+
+        TimerTask tareaPeriodica = new TimerTask() {
+            private int ciclos = 0;
+
+            @Override
+            public void run() {
+                ciclos++;
+                visitas.merge("home", 1, Integer::sum); // Seguro en entorno multihilo
+                System.out.println("Tick #" + ciclos + " | Visitas: " + visitas.get("home"));
+                if (ciclos >= 3) {
+                    temporizador.cancel(); // Detiene el hilo del Timer al llegar a 3 ejecuciones
+                }
+            }
+        };
+
+        // Arranca sin retardo inicial (0 ms) y se repite cada 300 ms
+        temporizador.scheduleAtFixedRate(tareaPeriodica, 0, 300);
+        Thread.sleep(1100);
+    }
+}
+```
 
 ---
 
@@ -2283,4 +2681,4 @@ Pon en práctica todo lo aprendido resolviendo los boletines graduados por nivel
 * ✅ [**Boletín 06 — Nivel Inicial (Resuelto)**](/ProgramacionDAM/ud06/boletin-06-inicial-resuelto/): Soluciones completas paso a paso en Java 25 LTS.
 * 🟡 [**Boletín 06 — Nivel Intermedio (Propuestos)**](/ProgramacionDAM/ud06/boletin-06-intermedio/): 12 problemas de nivel medio: validador de expresiones balanceadas `({[]})` (**EA3**), inserción ordenada en pilas, gestión de colas y diccionarios bidireccionales, `TablaEA11` (**EA11**), codificación ordinal (**EA13**), analizador de frecuencias literarias de Bécquer (**EA14**), agrupaciones multicriterio `Map<K, List<V>>` (**EA15 y EA16**) y programación dinámica con memoización.
 * ✅ [**Boletín 06 — Nivel Intermedio (Resuelto)**](/ProgramacionDAM/ud06/boletin-06-intermedio-resuelto/): Soluciones completas y comentadas del nivel intermedio.
-* 🔴 [**Boletín 06 — Retos Extras y Proyectos Avanzados**](/ProgramacionDAM/ud06/boletin-06-extras/): 6 grandes proyectos integradores (Motor de Hoja de Cálculo Genérica **EA12**, Simulador de Cajero Automático, Implementación de TDA propios `ListaE` + `ArbolBB` + `TablaHashPL`, Detective del Museo de Oro, Gestión de Caducidades de Supermercado y Evaluador Postfijo RPN + Productor-Consumidor) junto con retos de **Acepta el Reto** y **CodeWars**.
+* 🔴 [**Boletín 06 — Retos Extras y Proyectos Avanzados**](/ProgramacionDAM/ud06/boletin-06-extras/): 7 proyectos integradores (Motor de Hoja de Cálculo Genérica **EA12**, Detective del Museo de Oro, Reposición de Supermercado con `Deque`, Evaluador Postfijo RPN, Implementación propia de `TablaHashPL`, Cocina de Restaurante Multihilo Productor-Consumidor y TDA propios `ListaE` + `ArbolBB` con recorridos e `Iterable`) junto con micro-retos y desafíos de **Acepta el Reto** y **CodeWars**.

@@ -122,7 +122,7 @@ Una academia necesita gestionar el alumnado de 1º de DAM/DAW mediante un diccio
 
 ---
 
-## Ejercicio 12: Caché Inteligente con `computeIfAbsent` y Caminos en Cuadrícula (Memoización)
+## Ejercicio 12: Caché Inteligente con `Map` y Coeficiente Binomial (Memoización)
 
 1. Crea una clase `CalculadoraCombinatoria` que calcule el **Coeficiente Binomial `C(n, k)`** (cuántas formas hay de elegir `k` elementos de un grupo de `n`, definido recursivamente como `C(n, k) = C(n-1, k-1) + C(n-1, k)`, con casos base `C(n, 0) = 1` y `C(n, n) = 1`).
-2. Si lo calculas con recursividad simple, `C(60, 30)` tardaría horas por tener complejidad exponencial `O(2ⁿ)`. Utiliza un **`Map<String, Long> memo`** (donde la clave sea `"n,k"`) para memorizar cada resultado intermedio y calcula instantáneamente `C(60, 30)`.
+2. Si lo calculas con recursividad simple, `C(60, 30)` tardaría **años** (unas 10¹⁷ llamadas) por tener complejidad exponencial `O(2ⁿ)`. Utiliza un **`Map<String, Long> memo`** (donde la clave sea `"n,k"`) para memorizar cada resultado intermedio y calcula instantáneamente `C(60, 30)`.

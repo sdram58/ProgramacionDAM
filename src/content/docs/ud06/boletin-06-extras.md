@@ -1,22 +1,22 @@
 ---
 title: "🔴 Boletín 06 — Retos Extras y Proyectos Avanzados"
-description: "Proyectos integradores resueltos (Hoja de Cálculo Genérica EA12, Museo del Oro, Supermercado FIFO/LIFO, Evaluador Postfijo RPN, TablaHashPL con Prueba Lineal y Concurrencia) más retos de Acepta el Reto y CodeWars."
+description: "7 proyectos integradores resueltos (Hoja de Cálculo Genérica EA12, Museo del Oro, Supermercado FIFO/LIFO, Evaluador Postfijo RPN, TablaHashPL con Prueba Lineal, Concurrencia y TDA propios ListaE + ArbolBB) más retos de Acepta el Reto y CodeWars."
 draft: true
 prev: false
 next: false
 ---
 
-Este boletín reúne **6 proyectos integradores de nivel avanzado** (con su código completo desplegable) extraídos de las actividades de ampliación de la unidad (**EA12** y los problemas avanzados de pilas, colas, tablas hash y concurrencia), seguidos de una selección de problemas de programación competitiva en **Acepta el Reto** y **CodeWars** para poner a prueba tu dominio de las estructuras de datos.
+Este boletín reúne **7 proyectos integradores de nivel avanzado** (con su código completo desplegable) extraídos de las actividades de ampliación de la unidad (**EA12** y los problemas avanzados de pilas, colas, tablas hash, TDA propios y concurrencia), seguidos de una selección de problemas de programación competitiva en **Acepta el Reto** y **CodeWars** para poner a prueba tu dominio de las estructuras de datos.
 
 ---
 
 ## 🏗️ Parte 1: Proyectos Integradores Avanzados (Con Solución Desplegable)
 
-### Proyecto 1: Motor de Hoja de Cálculo Polimórfico y Genérico (`Hoja` y `Columna<T extends Comparable<T>>` — Actividad EA12)
+### Proyecto 1: Motor de Hoja de Cálculo Genérica (`Hoja` y `Columna<T extends Comparable<T>>` — Actividad EA12)
 
 Diseña un motor en memoria para representar una **Hoja de Cálculo** organizada por columnas con nombre (como `"Alumno"`, `"Edad"`, `"Nota"`):
-1. **Diseño Genérico (`Columna<T extends Comparable<T>>`):** cada columna tiene una `etiqueta` (`String`), almacena una lista tipada `List<T>` de celdas y es capaz de calcular el valor máximo de la columna mediante el método **`T mayor()`** gracias al límite `<T extends Comparable<T>>`, además de contar apariciones (`contar`) y filtrar con predicados (`contarSI`).
-2. **Contenedor `Hoja`:** agrupa un mapa ordenado de columnas (`Map<String, Columna<?>>`) permitiendo añadir columnas de cualquier tipo comparable (`String`, `Integer`, `Double`) y consultar estadísticas globales.
+1. **Diseño Genérico (`Columna<T extends Comparable<T>>`):** cada columna tiene un `nombre` (`String`), almacena una lista tipada `List<T>` de celdas y es capaz de calcular el valor máximo de la columna mediante el método **`T mayor()`** gracias al límite `<T extends Comparable<T>>`, además de contar apariciones (`contar`) y filtrar con predicados (`contarSI`).
+2. **Contenedor `Hoja`:** agrupa un mapa ordenado de columnas (`Map<String, Columna<?>>`) usando comodín ilimitado para permitir columnas de cualquier tipo comparable (`String`, `Integer`, `Double`) y mostrar un resumen tabular.
 
 <details>
 <summary>👁️ Ver solución completa en Java 25 LTS</summary>
@@ -47,11 +47,9 @@ class Columna<T extends Comparable<T>> {
 
     // Gracias a <T extends Comparable<T>>, podemos hallar el máximo de cualquier columna
     public T mayor() {
-        if (celdas.isEmpty()) return null;
-        T max = celdas.get(0);
-        for (int i = 1; i < celdas.size(); i++) {
-            T actual = celdas.get(i);
-            if (actual != null && actual.compareTo(max) > 0) {
+        T max = null;
+        for (T actual : celdas) {
+            if (actual != null && (max == null || actual.compareTo(max) > 0)) {
                 max = actual;
             }
         }
@@ -110,6 +108,16 @@ public class HojaCalculoEA12 {
     }
 }
 ```
+
+**Explicación y salida esperada:** `HojaCalculoEA12` almacena columnas heterogéneas gracias al comodín `Columna<?>` dentro de un `LinkedHashMap`, mientras que cada `Columna<T extends Comparable<T>>` mantiene su seguridad de tipos para calcular `mayor()` sin *castings*.
+```text
+=== RESUMEN DE LA HOJA DE CÁLCULO ===
+  📊 Columna 'Alumno' [Ana, Luis, Zoe, Carlos] (Mayor: Zoe)
+  📊 Columna 'Edad' [19, 24, 18, 22] (Mayor: 24)
+  📊 Columna 'Nota' [8.5, 4.2, 9.8, 7.0] (Mayor: 9.8)
+Sobresalientes (>= 9.0): 1
+Mayores de 20 años:      2
+```
 </details>
 
 ---
@@ -118,9 +126,9 @@ public class HojaCalculoEA12 {
 
 En el famoso Museo del Oro de Bogotá existe un estricto control de acceso: cada visitante que entra recibe en la puerta un **pase numerado** extraído de una **cola de pases libres (`Queue<Integer>`)**. Cuando ese visitante sale del museo, **devuelve su pase al final de la cola de pases libres**, por lo que un mismo número de pase puede ser utilizado por varios visitantes distintos a lo largo del día.
 
-Se ha cometido el robo de una valiosa pieza precolombina y la policía dispone del registro cronológico de eventos del día (`ENTRA Nombre` o `SALE NombrePase`) y de la hora del robo:
+Se ha cometido el robo de una valiosa pieza precolombina y la policía dispone del registro cronológico de eventos del día (`"HH:MM ENTRA Nombre"` o `"HH:MM SALE NumeroPase"`) y de la hora de la alarma:
 1. Modela la asignación y devolución de pases mediante una `Queue<Integer>` (inicialmente con los pases `1` al `5`) y un `Map<Integer, String>` con los visitantes que están actualmente dentro del museo (`Pase -> Nombre`), además de un `Map<String, List<Integer>>` con el historial de todos los pases que ha utilizado cada persona durante la jornada.
-2. Identifica qué sospechosos estaban dentro del museo exactamente en el instante en que sonó la alarma.
+2. Procesa el registro cronológico hasta la hora de la alarma e identifica qué sospechosos estaban dentro del museo exactamente en ese instante.
 
 <details>
 <summary>👁️ Ver solución completa en Java 25 LTS</summary>
@@ -163,26 +171,61 @@ public class MuseoDelOro {
         }
     }
 
-    public void sonarAlarmaRobo() {
-        System.out.println("\n🚨 ¡ALARMA DE ROBO! Sospechosos actualmente dentro del Museo:");
+    public void procesarRegistro(List<String> eventos, String horaAlarma) {
+        for (String evento : eventos) {
+            String[] partes = evento.split("\\s+");
+            String hora = partes[0];
+            if (hora.compareTo(horaAlarma) > 0) {
+                break; // Detenemos la reconstrucción en el instante de la alarma
+            }
+            if ("ENTRA".equals(partes[1])) {
+                registrarEntrada(partes[2]);
+            } else if ("SALE".equals(partes[1])) {
+                registrarSalida(Integer.parseInt(partes[2]));
+            }
+        }
+        sonarAlarmaRobo(horaAlarma);
+    }
+
+    public void sonarAlarmaRobo(String horaAlarma) {
+        System.out.println("\n🚨 ¡ALARMA DE ROBO a las " + horaAlarma + "! Sospechosos dentro del Museo:");
         visitantesDentro.forEach((pase, nombre) ->
                 System.out.println("   🔍 Pase #" + pase + " -> " + nombre));
-        System.out.println("📋 Historial completo de pases usados hoy: " + historialPasesPorPersona);
+        System.out.println("📋 Historial de pases usados hasta la alarma: " + historialPasesPorPersona);
     }
 
     public static void main(String[] args) {
-        MuseoDelOro museo = new MuseoDelOro(3); // 3 pases numerados: 1, 2, 3
-        museo.registrarEntrada("Lupin");     // Recibe pase 1
-        museo.registrarEntrada("Carmen");    // Recibe pase 2
-        museo.registrarSalida(1);            // Lupin sale y devuelve el pase 1 al final (cola: 3, 1)
-        museo.registrarEntrada("Sherlock");  // Recibe pase 3
-        museo.registrarEntrada("Moriarty");  // Recibe pase 1 (reutilizado)
-        museo.registrarSalida(2);            // Carmen sale y devuelve el pase 2
-        museo.registrarEntrada("Lupin");     // Lupin vuelve a entrar y recibe el pase 2
-
-        museo.sonarAlarmaRobo();
+        MuseoDelOro museo = new MuseoDelOro(5); // 5 pases numerados: 1..5
+        List<String> registro = List.of(
+            "09:10 ENTRA Lupin",
+            "09:15 ENTRA Carmen",
+            "09:30 SALE 1",
+            "09:40 ENTRA Sherlock",
+            "09:50 ENTRA Moriarty",
+            "10:05 SALE 2",
+            "10:15 ENTRA Lupin",
+            "10:45 SALE 3" // Ocurre después de la alarma
+        );
+        museo.procesarRegistro(registro, "10:30");
     }
 }
+```
+
+**Explicación y salida esperada:** La cola FIFO `pasesLibres` garantiza que los pases devueltos se reutilizan en orden de devolución (`O(1)`). Procesar el registro en orden cronológico y detenerse en `horaAlarma` permite reconstruir el estado exacto del museo en el momento del robo.
+```text
+➡️ ENTRA Lupin      con el Pase #1 (Libres: [2, 3, 4, 5])
+➡️ ENTRA Carmen     con el Pase #2 (Libres: [3, 4, 5])
+⬅️ SALE  Lupin      devolviendo el Pase #1 (Libres: [3, 4, 5, 1])
+➡️ ENTRA Sherlock   con el Pase #3 (Libres: [4, 5, 1])
+➡️ ENTRA Moriarty   con el Pase #4 (Libres: [5, 1])
+⬅️ SALE  Carmen     devolviendo el Pase #2 (Libres: [5, 1, 2])
+➡️ ENTRA Lupin      con el Pase #5 (Libres: [1, 2])
+
+🚨 ¡ALARMA DE ROBO a las 10:30! Sospechosos dentro del Museo:
+   🔍 Pase #3 -> Sherlock
+   🔍 Pase #4 -> Moriarty
+   🔍 Pase #5 -> Lupin
+📋 Historial de pases usados hasta la alarma: {Lupin=[1, 5], Carmen=[2], Sherlock=[3], Moriarty=[4]}
 ```
 </details>
 
@@ -190,9 +233,9 @@ public class MuseoDelOro {
 
 ### Proyecto 3: Reposición de Estanterías de Supermercado por Fecha de Caducidad (Pilas y Auxiliares)
 
-En un supermercado, los envases de lácteos de una estantería estrecha se colocan en **una pila (`Deque<LocalDate>`)** donde el cliente siempre coge el envase que está más cerca del borde (**la cima de la pila**). Para que se vendan antes los productos que caducan antes, la pila debe mantenerse siempre ordenada de modo que **en la cima esté la fecha de caducidad más próxima** y en el fondo la más lejana.
+En un supermercado, los envases de lácteos de una estantería estrecha se colocan en **una pila (`Deque<ProductoLacteo>`)** donde el cliente siempre coge el envase que está más cerca del borde (**la cima de la pila**). Para que se vendan antes los productos que caducan antes, la pila debe mantenerse siempre ordenada de modo que **en la cima esté la fecha de caducidad más próxima** y en el fondo la más lejana.
 
-Cuando llega un reponedor con un nuevo lote de envases con distintas fechas de caducidad, debe insertarlos en la estantería retirando temporalmente a un **carro auxiliar (otra pila)** los envases cuya fecha sea más reciente y volviéndolos a colocar después. Implementa la simulación completa.
+Cuando llega un reponedor con un nuevo lote de envases con distintas fechas de caducidad, debe insertarlos en la estantería retirando temporalmente a un **carro auxiliar (otra pila)** los envases cuya fecha de caducidad sea anterior a la del nuevo envase y volviéndolos a colocar después. Implementa la simulación completa.
 
 <details>
 <summary>👁️ Ver solución completa en Java 25 LTS</summary>
@@ -255,6 +298,15 @@ public class EstanteriaSupermercado {
     }
 }
 ```
+
+**Explicación y salida esperada:** Es el patrón de inserción ordenada con pila auxiliar (`O(n)` por inserción): apartamos temporalmente los envases que caducan antes (`isBefore`), colocamos el nuevo lote en su posición exacta y devolvemos los del carro auxiliar.
+```text
+🥛 Estantería (Cima = primero que coge el cliente -> Fondo):
+   Lote-B (Cad: 2026-05-10)
+   Lote-D (Cad: 2026-05-14)
+   Lote-A (Cad: 2026-05-20)
+   Lote-C (Cad: 2026-05-25)
+```
 </details>
 
 ---
@@ -313,11 +365,19 @@ public class EvaluadorPostfijoYEspejo {
         String rpn = "3 4 + 5 * 2 -";
         System.out.println("Expresión RPN '" + rpn + "' = " + evaluarPostfija(rpn));
 
-        System.out.println("¿'reconocer&reconocer' es espejo?: " + esCadenaEspejo("reconocer&reconocer"));
-        System.out.println("¿'java&avaj' es espejo?:           " + esCadenaEspejo("java&avaj"));
-        System.out.println("¿'java&java' es espejo?:           " + esCadenaEspejo("java&java"));
+        System.out.println("¿'abb&bba' es espejo?: " + esCadenaEspejo("abb&bba"));
+        System.out.println("¿'ab&ab' es espejo?:   " + esCadenaEspejo("ab&ab"));
+        System.out.println("¿'java&avaj' es espejo?: " + esCadenaEspejo("java&avaj"));
     }
 }
+```
+
+**Explicación y salida esperada:** Tanto la evaluación RPN como el reconocedor `X&Y` se resuelven en `O(n)` gracias a la pila (`ArrayDeque`): en RPN los dos operandos se desapilan en orden inverso (`b` primero, `a` después) para respetar el orden de `-` y `/`.
+```text
+Expresión RPN '3 4 + 5 * 2 -' = 33.0
+¿'abb&bba' es espejo?: true
+¿'ab&ab' es espejo?:   false
+¿'java&avaj' es espejo?: true
 ```
 </details>
 
@@ -358,7 +418,16 @@ public class TablaHashPL<K, V> {
     }
 
     private int hash(K clave) {
+        // Usamos hashCode() genérico para admitir cualquier tipo K; para claves String también puede usarse hashPJW (§7.6)
         return (clave.hashCode() & 0x7FFFFFFF) % tabla.length;
+    }
+
+    public int size() {
+        return numElementos;
+    }
+
+    public int capacidad() {
+        return tabla.length;
     }
 
     public void put(K clave, V valor) {
@@ -447,16 +516,29 @@ public class TablaHashPL<K, V> {
     }
 
     public static void main(String[] args) {
-        TablaHashPL<String, Integer> stock = new TablaHashPL<>(5);
+        TablaHashPL<String, Integer> stock = new TablaHashPL<>(5); // Capacidad inicial 7 (siguiente primo)
+        System.out.println("Capacidad inicial: " + stock.capacidad());
         stock.put("Teclado", 15);
         stock.put("Ratón", 40);
         stock.put("Monitor", 8);
         stock.remove("Ratón"); // Prueba de borrado con marca lápida
+        stock.put("Webcam", 12);
+        stock.put("Auriculares", 25);
+        stock.put("Alfombrilla", 50); // Supera el umbral de 2/3 -> fuerza extiende() a primo >= 14 (17)
 
         System.out.println("Stock Monitor (tras borrar Ratón): " + stock.get("Monitor"));
         System.out.println("Stock Ratón (borrado):             " + stock.get("Ratón"));
+        System.out.println("Elementos activos: " + stock.size() + " | Nueva capacidad tras extiende(): " + stock.capacidad());
     }
 }
+```
+
+**Explicación y salida esperada:** La marca lápida (`borrada = true`) evita que un hueco dejado por `remove` corte la cadena de búsqueda de la prueba lineal (`O(1)` amortizado). Al superar los `2/3` de ocupación, `extiende()` duplica el tamaño al siguiente primo y reinserta solo las claves activas.
+```text
+Capacidad inicial: 7
+Stock Monitor (tras borrar Ratón): 8
+Stock Ratón (borrado):             null
+Elementos activos: 5 | Nueva capacidad tras extiende(): 17
 ```
 </details>
 
@@ -536,6 +618,137 @@ public class RestauranteConcurrente {
         System.out.println("✅ Servicio de comidas finalizado sin colisiones.");
     }
 }
+```
+
+**Explicación y salida esperada:** `wait()` libera temporalmente el monitor cuando la barra está llena (productor) o vacía (consumidor), y `notifyAll()` despierta a los hilos en espera en cuanto cambia el estado. El bucle `while` protege frente a despertares espurios.
+```text
+👨‍🍳 Cocinero emplata: Paella Valenciana (En barra: 1)
+🤵 Camarero sirve:   Paella Valenciana (En barra: 0)
+👨‍🍳 Cocinero emplata: Arroz al Horno (En barra: 1)
+...
+✅ Servicio de comidas finalizado sin colisiones.
+```
+</details>
+
+---
+
+### Proyecto 7: TDA Propios desde Cero: Lista Enlazada `Iterable<E>` y Árbol Binario de Búsqueda (`ArbolBB`)
+
+Para consolidar la Sección 7 de la unidad sin depender del JCF:
+1. Implementa una lista simplemente enlazada propia **`ListaPropia<E> implements Iterable<E>`** con `addFirst(E)`, `addLast(E)` y un `Iterator<E>` propio que permita recorrerla con un bucle `for-each`.
+2. Implementa un **`ArbolBB<K extends Comparable<K>, V>`** mínimo con `put(K, V)` y recorrido **`inorden()`** que imprima las claves ordenadas de menor a mayor.
+
+<details>
+<summary>👁️ Ver solución completa en Java 25 LTS</summary>
+
+```java
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+
+class ListaPropia<E> implements Iterable<E> {
+    private static class Nodo<E> {
+        E dato;
+        Nodo<E> sig;
+        Nodo(E dato, Nodo<E> sig) { this.dato = dato; this.sig = sig; }
+    }
+
+    private Nodo<E> cabeza;
+    private Nodo<E> cola;
+
+    public void addFirst(E elem) {
+        cabeza = new Nodo<>(elem, cabeza);
+        if (cola == null) cola = cabeza;
+    }
+
+    public void addLast(E elem) {
+        Nodo<E> nuevo = new Nodo<>(elem, null);
+        if (cola == null) {
+            cabeza = cola = nuevo;
+        } else {
+            cola.sig = nuevo;
+            cola = nuevo;
+        }
+    }
+
+    @Override
+    public Iterator<E> iterator() {
+        return new Iterator<>() {
+            private Nodo<E> actual = cabeza;
+
+            @Override
+            public boolean hasNext() { return actual != null; }
+
+            @Override
+            public E next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                E dato = actual.dato;
+                actual = actual.sig;
+                return dato;
+            }
+        };
+    }
+}
+
+class ArbolBB<K extends Comparable<K>, V> {
+    private static class NodoBB<K, V> {
+        K clave;
+        V valor;
+        NodoBB<K, V> izq, der;
+        NodoBB(K k, V v) { this.clave = k; this.valor = v; }
+    }
+
+    private NodoBB<K, V> raiz;
+
+    public void put(K k, V v) { raiz = putHelper(raiz, k, v); }
+
+    private NodoBB<K, V> putHelper(NodoBB<K, V> n, K k, V v) {
+        if (n == null) return new NodoBB<>(k, v);
+        int cmp = k.compareTo(n.clave);
+        if (cmp < 0) n.izq = putHelper(n.izq, k, v);
+        else if (cmp > 0) n.der = putHelper(n.der, k, v);
+        else n.valor = v;
+        return n;
+    }
+
+    public void inorden() {
+        inordenHelper(raiz);
+        System.out.println();
+    }
+
+    private void inordenHelper(NodoBB<K, V> n) {
+        if (n == null) return;
+        inordenHelper(n.izq);
+        System.out.print(n.clave + ":" + n.valor + "  ");
+        inordenHelper(n.der);
+    }
+}
+
+public class DemoTDAsPropios {
+    public static void main(String[] args) {
+        ListaPropia<String> lista = new ListaPropia<>();
+        lista.addLast("Segundo");
+        lista.addFirst("Primero");
+        lista.addLast("Tercero");
+
+        System.out.print("Recorrido for-each de ListaPropia: ");
+        for (String s : lista) System.out.print(s + " -> ");
+        System.out.println("null");
+
+        ArbolBB<Integer, String> arbol = new ArbolBB<>();
+        arbol.put(30, "Treinta");
+        arbol.put(10, "Diez");
+        arbol.put(20, "Veinte");
+        arbol.put(40, "Cuarenta");
+        System.out.print("Recorrido Inorden de ArbolBB:     ");
+        arbol.inorden();
+    }
+}
+```
+
+**Explicación y salida esperada:** Al implementar `Iterable<E>` devolviendo un `Iterator<E>` anónimo, nuestra `ListaPropia` se integra de forma nativa con `for-each`. En `ArbolBB`, el recorrido Inorden (`Izq → Raíz → Der`) visita las claves en orden ascendente (`O(n)`).
+```text
+Recorrido for-each de ListaPropia: Primero -> Segundo -> Tercero -> null
+Recorrido Inorden de ArbolBB:     10:Diez  20:Veinte  30:Treinta  40:Cuarenta  
 ```
 </details>
 
@@ -637,15 +850,11 @@ Pon a prueba la eficiencia asintótica (`O(1)` y `O(log n)`) de tus colecciones 
    * **Estructuras clave:** `Deque<Character>` (`ArrayDeque`).
    * **Pista estratégica:** idéntico a nuestra actividad **EA3**, pero asegúrate de ignorar todos los caracteres que no sean `()`, `[]` o `{}` y comprobar al final que la pila haya quedado vacía (`pila.isEmpty()`).
 
-2. [**Lo que cuesta sumar (Acepta el Reto #143 / #254 — Colas de Prioridad)**](https://aceptaelreto.com/problem/statement.php?id=143)
-   * **Estructuras clave:** `PriorityQueue<Long>` y `ArrayDeque`.
-   * **Pista estratégica:** cuando debes sumar siempre los dos números más pequeños de un conjunto y volver a meter el resultado de su suma en el conjunto, **nunca reordenes un `ArrayList` en cada paso (`O(n² log n)`)**. Mete todos los números en una `PriorityQueue<Long>`: extraer los dos menores (`poll() + poll()`) y volver a insertar la suma (`offer()`) cuesta apenas **`O(log n)`**.
-
-3. [**Referencias Cruzadas (Acepta el Reto #291)**](https://aceptaelreto.com/problem/statement.php?id=291)
+2. [**Referencias Cruzadas (Acepta el Reto #291)**](https://aceptaelreto.com/problem/statement.php?id=291)
    * **Estructuras clave:** `TreeMap<String, TreeSet<Integer>>`.
    * **Pista estratégica:** se pide construir el índice alfabético final de un libro indicando en qué números de línea (ordenados y sin repetir) aparece cada palabra de más de 2 letras. Un `TreeMap` ordena automáticamente las palabras de la `a` a la `z`, y un `TreeSet<Integer>` como valor ordena los números de línea y descarta apariciones repetidas en la misma línea.
 
-4. [**Eligiendo el Lugar de Vacaciones / Bingos y Loterías (Acepta el Reto #109 — Liga de Pádel)**](https://aceptaelreto.com/problem/statement.php?id=109)
+3. [**Liga de Pádel (Acepta el Reto #109)**](https://aceptaelreto.com/problem/statement.php?id=109)
    * **Estructuras clave:** `HashMap<String, Integer>`.
    * **Pista estratégica:** usa `mapaPuntos.merge(equipoGanador, 2, Integer::sum)` y `mapaPuntos.merge(equipoPerdedor, 1, Integer::sum)` para actualizar la clasificación de cualquier liga deportiva en tiempo constante `O(1)`.
 

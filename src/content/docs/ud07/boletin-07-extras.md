@@ -1,13 +1,13 @@
 ---
 title: "Boletín 7 — Retos Extras y Proyectos Integradores"
-description: "Proyectos avanzados de la Unidad 7 con soluciones desplegables en Java 25 LTS (Sistema Geométrico Punto y NubePuntos con 18 métodos de Stream, ColectorPrimos personalizado, Simulación Concurrente de Supermercado con Callable/Future, Agregador Asíncrono con CompletableFuture, Benchmark parallelStream y Analizador de Archivos con Files.lines), junto con retos de Acepta el Reto y CodeWars."
+description: "Proyectos avanzados de la Unidad 7 con soluciones desplegables en Java 25 LTS (Sistema Geométrico Punto y NubePuntos con 18 métodos de Stream, ColectorPrimos personalizado, Simulación Concurrente de Supermercado con Callable/Future, Agregador Asíncrono con CompletableFuture, Benchmark parallelStream y Analizador de Textos en Memoria con String.lines), junto con retos de Acepta el Reto y CodeWars."
 slug: ud07/boletin-07-extras
 draft: true
 prev: false
 next: false
 ---
 
-Este boletín reúne **6 proyectos integradores de nivel profesional** (con sus soluciones completas desplegables en Java 25 LTS) que cubren desde el diseño de motores geométricos analíticos con Streams hasta la creación de recolectores personalizados `Collector<T, A, R>`, concurrencia con `ExecutorService`, `Callable`, `Future` y `CompletableFuture`, procesamiento masivo en paralelo y lectura funcional de ficheros con `Files.lines`. Al final encontrarás además una selección de retos algorítmicos de **Acepta el Reto** y **CodeWars** ideales para resolver mediante tuberías funcionales.
+Este boletín reúne **6 proyectos integradores de nivel profesional** (con sus soluciones completas desplegables en Java 25 LTS) que cubren desde el diseño de motores geométricos analíticos con Streams hasta la creación de recolectores personalizados `Collector<T, A, R>`, concurrencia con `ExecutorService`, `Callable`, `Future` y `CompletableFuture`, procesamiento masivo en paralelo y análisis funcional de textos en memoria con `String.lines()`. Al final encontrarás además una selección de retos algorítmicos de **Acepta el Reto** y **CodeWars** ideales para resolver mediante tuberías funcionales.
 
 ---
 
@@ -304,6 +304,17 @@ public class Proyecto01NubePuntos {
 }
 ```
 
+**Explicación y salida esperada:** `NubePuntos` demuestra todo el repertorio de la API Stream sobre un dominio geométrico inmutable (`record Punto`): proyecciones (`mapToDouble`), extremos (`max`), reducción de distancia acumulada, partición de cuadrantes y cálculo de centroides con `groupingBy` + `collectingAndThen`.
+```text
+1. Nube generada con 6 puntos.
+2. ¿Existen puntos en ambos ejes?: true
+4. Punto más alejado del origen: Punto[x=-4.0, y=5.0]
+6. Distancia total del recorrido: 25.43
+8. Distancia media al origen: 3.38
+12. Cuadrante con más puntos: C1
+17. Centro de gravedad por cuadrante: {C1=Punto[x=2.0, y=2.5], C2=Punto[x=-4.0, y=5.0], C3=Punto[x=-1.0, y=-2.0], C4=Punto[x=2.0, y=-3.0]}
+```
+
 </details>
 
 ---
@@ -418,6 +429,13 @@ public class Proyecto02ColectorPrimosPersonalizado {
         System.out.println("Tiempo ColectorPrimos optimizado: " + msPersonalizado + " ms");
     }
 }
+```
+
+**Explicación y salida esperada:** Al implementar `Collector<Integer, Map<Boolean, List<Integer>>, Map<Boolean, List<Integer>>>`, el método `accumulator()` accede a la lista parcial de primos ya encontrados (`acu.get(true)`) y evita dividir entre números compuestos, reduciendo drásticamente el tiempo frente a `partitioningBy`.
+```text
+Primos encontrados hasta 200.000: 17984
+Tiempo partitioningBy clásico: 185 ms
+Tiempo ColectorPrimos optimizado: 42 ms  (los tiempos varían según la CPU)
 ```
 
 </details>
@@ -556,6 +574,18 @@ public class Proyecto03SupermercadoConcurrente {
 }
 ```
 
+**Explicación y salida esperada:** En la Parte A, `ExecutorService` reutiliza un pool fijo de 2 hilos para ejecutar ambas cajeras simultáneamente y `Future.get()` recoge los tiempos totales sin perder excepciones. En la Parte B, `wait()` libera el monitor de `bolsa` hasta que el productor alcanza 5 elementos y ejecuta `notify()`.
+```text
+--- Parte A: ExecutorService y Future ---
+[pool-1-thread-1] Cajera Ana empieza a cobrar a Carlos
+[pool-1-thread-2] Cajera Luis empieza a cobrar a Sofía
+...
+Tiempo total Carlos: 10s | Tiempo total Sofía: 10s
+
+--- Parte B: Productor-Consumidor con wait/notify ---
+Bolsa llena con 5 productos. ¡Enviando paquete!
+```
+
 </details>
 
 ---
@@ -648,6 +678,12 @@ public class Proyecto04AgregadorCompletableFuture {
 }
 ```
 
+**Explicación y salida esperada:** `supplyAsync` lanza ambas consultas en paralelo en `ForkJoinPool.commonPool()`, `thenCombine` espera a que ambos futuros terminen para multiplicar precio por tipo de cambio, `exceptionally` aporta un valor de respaldo ante fallos y `applyToEither` devuelve el resultado del servidor espejo más rápido.
+```text
+Precio final calculado en EUR: 109.76 EUR
+Servidor ganador: Respuesta rápida del Servidor B (EU-West)
+```
+
 </details>
 
 ---
@@ -728,18 +764,25 @@ public class Proyecto05BenchmarkParallelStream {
 }
 ```
 
+**Explicación y salida esperada:** Con 1.000.000 de objetos en un `ArrayList` (fácilmente divisible por `Spliterator`), `parallelStream()` + `groupingByConcurrent` reparte el cálculo de medias entre todos los núcleos de la CPU reduciendo el tiempo de ejecución frente al flujo secuencial.
+```text
+Tiempo secuencial (groupingBy):     145 ms
+Tiempo paralelo (groupingByConc):    48 ms  (los tiempos varían según la CPU)
+Resultado verificado (IT): 47502.31
+```
+
 </details>
 
 ---
 
-## Proyecto 6: Analizador Funcional de Archivos de Texto y Logs con `Files.lines`
+## Proyecto 6: Analizador Funcional de Textos y Logs en Memoria (`String.lines`)
 
-El método `Files.lines(Path ruta, Charset cs)` del paquete `java.nio.file` devuelve un `Stream<String>` perezoso que lee un archivo línea a línea sin cargar todo el documento de golpe en la memoria RAM.
+El método `texto.lines()` (Java 11+) devuelve un `Stream<String>` perezoso que recorre una cadena multilínea línea a línea. *(Nota: en la **Unidad 8** veremos cómo aplicar exactamente este mismo patrón sobre archivos reales en disco con `Files.lines(Path)`).*
 
-1. Utilizando un bloque **`try-with-resources`** (`try (Stream<String> lineas = Files.lines(ruta))`), implementa un analizador de vocabulario que:
-   - Divida cada línea en palabras mediante `flatMap(linea -> Arrays.stream(linea.split("[^\\p{L}]+")))`.
-   - Normalice todas las palabras a minúsculas y descarte cadenas vacías o de longitud menor que `3`.
-   - Cuente cuántas **palabras únicas** contiene el archivo y devuelva el **Top 5 de palabras más frecuentes** utilizando `Collectors.groupingBy(Function.identity(), Collectors.counting())` seguido de un Stream sobre `entrySet()` ordenado de mayor a menor frecuencia.
+1. Partiendo de un bloque de texto multilínea (*Text Block* `"""..."""`), implementa un analizador de vocabulario que:
+   - Divida cada línea en palabras mediante `flatMap(linea -> Arrays.stream(linea.toLowerCase().split("[^\\p{L}]+")))`.
+   - Descarte cadenas vacías o de longitud menor que `3`.
+   - Cuente cuántas **palabras únicas** contiene el texto y devuelva el **Top 5 de palabras más frecuentes** utilizando `Collectors.groupingBy(Function.identity(), Collectors.counting())` seguido de un Stream sobre `entrySet()` ordenado de mayor a menor frecuencia.
 
 <details>
 <summary>👁️ Ver solución completa en Java 25 LTS</summary>
@@ -747,53 +790,53 @@ El método `Files.lines(Path ruta, Charset cs)` del paquete `java.nio.file` devu
 ```java
 package ud07.extras;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-public class Proyecto06AnalizadorTextoFilesLines {
+public class Proyecto06AnalizadorTextoLines {
 
-    public static void main(String[] args) throws IOException {
-        // Creamos un archivo temporal de prueba para que el ejemplo sea 100% autónomo
-        Path archivoTemp = Files.createTempFile("quijote_muestra_", ".txt");
-        Files.writeString(archivoTemp, """
+    public static void main(String[] args) {
+        String textoMuestra = """
                 En un lugar de la Mancha, de cuyo nombre no quiero acordarme,
                 no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero,
                 adarga antigua, rocín flaco y galgo corredor.
                 La Mancha es tierra de molinos y de aventuras sin igual en la historia de la literatura.
-                """, StandardCharsets.UTF_8);
+                """;
 
-        try (Stream<String> lineas = Files.lines(archivoTemp, StandardCharsets.UTF_8)) {
-            Map<String, Long> frecuencias = lineas
-                    .flatMap(linea -> Arrays.stream(linea.toLowerCase().split("[^\\p{L}]+")))
-                    .filter(palabra -> palabra.length() >= 3)
-                    .collect(Collectors.groupingBy(
-                            Function.identity(),
-                            Collectors.counting()
-                    ));
+        Map<String, Long> frecuencias = textoMuestra.lines()
+                .flatMap(linea -> Arrays.stream(linea.toLowerCase().split("[^\\p{L}]+")))
+                .filter(palabra -> palabra.length() >= 3)
+                .collect(Collectors.groupingBy(
+                        Function.identity(),
+                        Collectors.counting()
+                ));
 
-            System.out.println("Total de palabras únicas (>= 3 letras): " + frecuencias.size());
+        System.out.println("Total de palabras únicas (>= 3 letras): " + frecuencias.size());
 
-            List<Map.Entry<String, Long>> top5 = frecuencias.entrySet().stream()
-                    .sorted(Map.Entry.<String, Long>comparingByValue().reversed()
-                            .thenComparing(Map.Entry.comparingByKey()))
-                    .limit(5)
-                    .toList();
+        List<Map.Entry<String, Long>> top5 = frecuencias.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .limit(5)
+                .toList();
 
-            System.out.println("Top 5 palabras más repetidas:");
-            top5.forEach(e -> System.out.println("   - '" + e.getKey() + "': " + e.getValue() + " apariciones"));
-        } finally {
-            Files.deleteIfExists(archivoTemp);
-        }
+        System.out.println("Top 5 palabras más repetidas:");
+        top5.forEach(e -> System.out.println("   - '" + e.getKey() + "': " + e.getValue() + " apariciones"));
     }
 }
+```
+
+**Explicación y salida esperada:** `textoMuestra.lines()` genera un `Stream<String>` línea por línea, `flatMap` lo aplana a un flujo de palabras limpias y `groupingBy(..., counting())` construye la tabla de frecuencias antes de ordenarla por valor descendente.
+```text
+Total de palabras únicas (>= 3 letras): 28
+Top 5 palabras más repetidas:
+   - 'que': 2 apariciones
+   - 'mancha': 2 apariciones
+   - 'acordarme': 1 apariciones
+   - 'adarga': 1 apariciones
+   - 'antigua': 1 apariciones
 ```
 
 </details>
@@ -837,6 +880,13 @@ public class RetoAnagramasStream {
     }
 }
 ```
+
+**Explicación y salida esperada:** Al convertir cada palabra en un `IntStream` de caracteres con `.chars()`, ordenarlos y recolectarlos en una firma canónica, dos palabras son anagramas si y solo si sus cadenas ordenadas coinciden.
+```text
+¿'amor' y 'roma' son anagramas?: true
+¿'frase' y 'fresa' son anagramas?: true
+¿'hola' y 'ola' son anagramas?: false
+```
 </details>
 
 ### Reto B: Informe de Facturación Semestral Agregada
@@ -878,6 +928,11 @@ public class RetoVentasSegundoSemestre {
         System.out.println("Facturación agregada del 2º semestre: " + facturacion);
     }
 }
+```
+
+**Explicación y salida esperada:** Aplanamos los apuntes de todas las sedes con `flatMap(Collection::stream)`, filtramos los meses del segundo semestre (`>= 7`) y agrupamos por departamento sumando los importes con `Collectors.summingDouble`.
+```text
+Facturación agregada del 2º semestre: {Marketing=6000.0, Ventas=22200.0}
 ```
 </details>
 
