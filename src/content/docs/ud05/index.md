@@ -181,6 +181,72 @@ public class Punto2D {
 }
 ```
 
+Ahora definimos la clase contenedora `Rectangulo`, que **se compone** de un `Punto2D` como atributo de instancia:
+
+```java
+public class Rectangulo {
+    private Punto2D vertice; // Composición: Rectangulo "tiene un" Punto2D
+    private double ancho;
+    private double alto;
+
+    public Rectangulo(Punto2D vertice, double ancho, double alto) {
+        if (vertice == null) {
+            throw new IllegalArgumentException("El vértice no puede ser null.");
+        }
+        if (ancho <= 0 || alto <= 0) {
+            throw new IllegalArgumentException("El ancho y el alto deben ser mayores que 0.");
+        }
+        // Copia defensiva: el rectángulo posee su propio Punto2D (ver apdo. 2.1)
+        this.vertice = new Punto2D(vertice.getX(), vertice.getY());
+        this.ancho = ancho;
+        this.alto = alto;
+    }
+
+    public Punto2D getVertice() {
+        // Devolvemos una copia para proteger el estado interno (ver apdo. 2.1)
+        return new Punto2D(this.vertice.getX(), this.vertice.getY());
+    }
+
+    public void setVertice(Punto2D vertice) {
+        if (vertice == null) {
+            throw new IllegalArgumentException("El vértice no puede ser null.");
+        }
+        this.vertice = new Punto2D(vertice.getX(), vertice.getY());
+    }
+
+    public double getAncho() { return this.ancho; }
+    public double getAlto() { return this.alto; }
+
+    public void setAncho(double ancho) {
+        if (ancho <= 0) {
+            throw new IllegalArgumentException("El ancho debe ser mayor que 0.");
+        }
+        this.ancho = ancho;
+    }
+
+    public void setAlto(double alto) {
+        if (alto <= 0) {
+            throw new IllegalArgumentException("El alto debe ser mayor que 0.");
+        }
+        this.alto = alto;
+    }
+
+    public double calcularArea() {
+        return this.ancho * this.alto;
+    }
+
+    public double calcularPerimetro() {
+        return 2 * (this.ancho + this.alto);
+    }
+
+    @Override
+    public String toString() {
+        return String.format("Rectangulo[vertice=%s, ancho=%.2f, alto=%.2f]",
+                this.vertice, this.ancho, this.alto);
+    }
+}
+```
+
 ### 2.1. Preservar los Modificadores de Acceso en Objetos Compuestos
 
 En la [Unidad 4 (apdo. 7.1)](/ProgramacionDAM/ud04/#71-clases-inmutables-el-peligro-de-las-referencias-mutables-y-la-copia-defensiva) ya comprobamos cómo devolver o guardar directamente la referencia a un array mutable provoca fugas de privacidad (*privacy leaks*). En una relación de **composición fuerte** con objetos propios mutables (como nuestro `Punto2D` dentro de `Rectangulo`), el problema es exactamente el mismo:
